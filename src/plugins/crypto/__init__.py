@@ -50,8 +50,11 @@ def dispatch_group_message(group_id: int, message: Any, kind: str) -> None:
         return
 
     async def deliver() -> Any:
-        bot = nonebot.get_bot()
-        return await bot.send_group_msg(group_id=group_id, message=message)
+        try:
+            bot = nonebot.get_bot()
+            return await bot.send_group_msg(group_id=group_id, message=message)
+        except Exception:
+            logger.exception("实盘同步: 向群 %s 发送%s失败", group_id, kind)
     try:
         running = asyncio.get_running_loop()
     except RuntimeError:
@@ -59,10 +62,8 @@ def dispatch_group_message(group_id: int, message: Any, kind: str) -> None:
     if running is loop:
         loop.create_task(deliver())
         return
-    try:
-        asyncio.run_coroutine_threadsafe(deliver(), loop).result(timeout=20)
-    except Exception:
-        logger.exception("实盘同步: 向群 %s 发送%s失败", group_id, kind)
+    try: asyncio.run_coroutine_threadsafe(deliver(), loop)
+    except Exception: logger.exception("实盘同步: 提交群 %s 的%s失败", group_id, kind)
 
 def sync_sender(group_id: int, text: str) -> None:
     dispatch_group_message(group_id, text, "消息")

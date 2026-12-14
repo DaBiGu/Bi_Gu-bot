@@ -479,6 +479,7 @@ class BinanceLiveSync:
                 while len(self.orders) > MAX_ORDERS: self.orders.pop(next(iter(self.orders)))
             if execution not in ("TRADE", "CALCULATED") or last_qty <= 0:
                 if execution in ("CANCELED", "EXPIRED", "EXPIRED_IN_MATCH") and context["close_qty"] > 0 and not context["close_notified"]:
+                    self.apply_order_fills(context, symbol, order.get("i"))
                     remaining = self.position_remaining(symbol, position_side)
                     cards.append(("close", self.close_card_data(context, remaining, execution), self.close_message(context, order, remaining, final_status=execution)))
                     context["close_notified"] = True
@@ -538,6 +539,7 @@ class BinanceLiveSync:
                 final_status = status in ("FILLED", "CANCELED", "EXPIRED", "EXPIRED_IN_MATCH")
                 if final_status or (status == "PARTIALLY_FILLED" and remaining <= 0):
                     if not context["close_notified"]:
+                        if final_status: self.apply_order_fills(context, symbol, order.get("i"))
                         cards.append(("close", self.close_card_data(context, remaining, status), self.close_message(context, order, remaining, final_status=status)))
                         context["close_notified"] = True
             if open_qty > 0:
@@ -660,6 +662,31 @@ class BinanceLiveSync:
                 signed = 0.0
             current["signed_amount"] = signed
         self.positions[key] = current
+
+    def apply_order_fills(self, context: dict[str, Any], symbol: str, order_id: Any) -> None:
+        try: fills = bm.get_account_trades(symbol, int(order_id), limit=1000)
+        except Exception as exc:
+            logger.warning(f"实盘同步：读取订单成交明细失败：{exc}")
+            return
+        qty = 0.0
+        notional = 0.0
+        pnl = 0.0
+        commission = 0.0
+        asset = "USDT"
+        for fill in fills:
+            filled = abs(to_float(fill.get("qty")))
+            if filled <= 0: continue
+            qty += filled
+            notional += filled * to_float(fill.get("price"))
+            pnl += to_float(fill.get("realizedPnl"))
+            commission += abs(to_float(fill.get("commission")))
+            asset = str(fill.get("commissionAsset") or asset)
+        if qty <= 0: return
+        context["close_qty"] = qty
+        context["close_notional"] = notional
+        context["close_pnl"] = pnl
+        context["close_commission"] = commission
+        context["close_asset"] = asset
 
     def position_remaining(self, symbol: str, position_side: str) -> float:
         position = self.positions.get(self.pos_key(symbol, position_side)) or {}

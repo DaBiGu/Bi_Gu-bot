@@ -202,6 +202,10 @@ def get_income(start_time: int | None = None, end_time: int | None = None, incom
     data = call("get_income_history", start_time=start_time, end_time=end_time, income_type=income_type, limit=max(1, min(as_int(limit, 1000), 1000)))
     return [dump(item) for item in data]
 
+def get_account_trades(symbol: str, order_id: int | None = None, start_time: int | None = None, end_time: int | None = None, limit: int = 1000) -> list[dict[str, Any]]:
+    data = call("account_trade_list", symbol=symbol, order_id=order_id, start_time=start_time, end_time=end_time, limit=max(1, min(as_int(limit, 1000), 1000)))
+    return [dump(item) for item in data]
+
 def create_listen_key() -> str:
     data = call("start_user_data_stream")
     key = str(getattr(data, "listen_key", "") or dump(data).get("listenKey") or "").strip()

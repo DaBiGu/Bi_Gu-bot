@@ -38,7 +38,7 @@ def output_path(kind: str, symbol: str) -> str:
 
 async def shoot(page: str, output_path: str) -> str:
     async with Chrome() as chrome:
-        await chrome.screenshot_html(page, output_path, "card-root")
+        await chrome.screenshot_html(page, output_path, "card-root", device_scale=2.0)
     return output_path
 
 async def build(template_name: str, css_name: str, kind: str, symbol: str, values: dict[str, Any]) -> str | None:

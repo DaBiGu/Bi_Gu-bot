@@ -1,158 +1,123 @@
 .root.receipt {
-  width: 760px;
-  padding: 24px 28px 18px;
-  border-left: 4px solid var(--gold);
+  width: 900px;
+  padding: 26px 30px 24px;
 }
-.receipt-tape {
+.tx-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: var(--gold);
-  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 2px;
-}
-.receipt-tape .tag {
-  padding: 4px 8px;
-  border: 1px solid rgba(252, 213, 53, 0.38);
-  border-radius: 4px;
-  color: var(--gold);
-  font-family: "CryptoCardSans", sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 1px;
-}
-.receipt-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 18px;
-}
-.receipt-id {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.receipt-id .badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  color: #fff;
-  font-family: "CryptoCardSans", sans-serif;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
-}
-.receipt-id .badge.long {
-  background: var(--up);
-}
-.receipt-id .badge.short {
-  background: var(--down);
-}
-.receipt-id .badge.gold {
-  color: #181a20;
-  background: var(--gold);
-}
-.receipt-id .symbol {
-  font-size: 24px;
-}
-.receipt-id .perp {
-  font-size: 10px;
-}
-.receipt-status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--up);
-  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 1px;
-}
-.receipt-status i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--up);
-}
-.receipt-action {
-  margin-top: 8px;
-  color: #b7bdc6;
-  font-size: 12px;
-}
-.receipt-action b {
-  color: var(--text);
-  font-weight: 500;
-}
-.receipt-hero {
-  display: flex;
-  align-items: flex-end;
   justify-content: space-between;
   gap: 18px;
-  padding: 16px 0 18px;
+}
+.tx-id {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.tx-id .side {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  font-size: 21px;
+}
+.tx-id .symbol {
+  color: var(--text);
+  font-size: 29px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.tag {
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+.tag.mode { color: var(--text); }
+.tx-state {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 15px;
+}
+.tx-action {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.tx-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 24px;
+  padding: 22px 0 18px;
   border-bottom: 1px dashed var(--line);
 }
-.receipt-hero .big {
-  margin-top: 5px;
+.tx-hero.three { grid-template-columns: 1.3fr 1fr 1fr; }
+.tx-hero .right, .tx-hero .tx-side, .tx-hero .tx-mid { text-align: right; }
+.label {
+  display: inline-block;
+  border-bottom: 1px dotted rgba(161, 171, 184, 0.34);
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.tx-main .big {
+  display: block;
+  margin-top: 9px;
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 40px;
+  font-size: 43px;
   font-weight: 500;
-  line-height: 1.1;
+  line-height: 1.05;
 }
-.receipt-hero .hero-sub {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.receipt-hero .right {
-  text-align: right;
-}
-.receipt-hero .right .big {
-  font-size: 25px;
-}
-.receipt-hero .unit {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.receipt-lines {
-  margin-top: 6px;
-}
-.receipt-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 9px 0;
-  border-bottom: 1px solid rgba(43, 49, 57, 0.62);
-}
-.receipt-line:last-child {
-  border-bottom: 0;
-}
-.receipt-line span {
-  color: var(--muted);
-  font-size: 11px;
-}
-.receipt-line b {
+.tx-hero.three .tx-main .big { font-size: 40px; }
+.tx-side .qty {
+  display: block;
+  margin-top: 9px;
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 13px;
+  font-size: 27px;
   font-weight: 500;
-  text-align: right;
+  line-height: 1.2;
 }
-.receipt-line b .unit {
-  margin-left: 4px;
+.tx-side .unit {
+  display: block;
+  margin-top: 2px;
   color: var(--muted);
-  font-family: "BinanceNova", sans-serif;
-  font-size: 10px;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+.tx-mid .roi {
+  display: block;
+  margin-top: 12px;
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 29px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.tx-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(50, 56, 65, 0.72);
+}
+.tx-grid.two { grid-template-columns: 1fr 2fr; border-bottom: 0; padding-bottom: 0; }
+.tx-grid > div:last-child { text-align: right; }
+.tx-grid b {
+  display: block;
+  margin-top: 8px;
+  color: var(--text);
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.tx-grid b small {
+  color: var(--muted);
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 12px;
   font-weight: 400;
-}
-.receipt .foot {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line);
+  margin-left: 3px;
 }

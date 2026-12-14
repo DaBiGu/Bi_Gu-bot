@@ -24,31 +24,27 @@
     <div><span>手续费 (USDT)</span><b class="{{COMMISSION_CLASS}}">{{COMMISSION}}</b></div>
     <div><span>资金费 (USDT)</span><b class="{{FUNDING_CLASS}}">{{FUNDING}}</b></div>
   </div>
-  <div class="section">
-    <div class="section-title">收益构成</div>
-    <div class="composition">
-      <div class="bar-row">
-        <span>已实现盈亏</span>
-        <div class="track"><i class="up" style="width:{{REALIZED_W}}%;"></i></div>
-        <b class="up">{{REALIZED}}</b>
+  <div class="chart-section">
+    <div class="section-head">
+      <div class="section-title">每日净收益</div>
+      <div class="chart-note">{{CHART_NOTE}}</div>
+    </div>
+    <div class="chart {{CHART_CLASS}}">
+      <div class="chart-body">
+        <div class="chart-yaxis">{{Y_AXIS_HTML}}</div>
+        <div class="chart-plot">
+          <div class="chart-grid"></div>
+          <div class="chart-zero" style="bottom:{{ZERO_PCT}}%;"></div>
+          <div class="chart-bars {{CHART_CLASS}}">{{DAILY_BARS_HTML}}</div>
+          <svg class="chart-line" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="{{LINE_PATH}}" vector-effect="non-scaling-stroke"></path>
+          </svg>
+        </div>
       </div>
-      <div class="bar-row">
-        <span>手续费</span>
-        <div class="track"><i class="down" style="width:{{COMMISSION_W}}%;"></i></div>
-        <b class="down">{{COMMISSION}}</b>
-      </div>
-      <div class="bar-row">
-        <span>资金费</span>
-        <div class="track"><i class="gold" style="width:{{FUNDING_W}}%;"></i></div>
-        <b class="{{FUNDING_CLASS}}">{{FUNDING}}</b>
-      </div>
+      <div class="chart-labels {{CHART_CLASS}}">{{DAILY_LABELS_HTML}}</div>
     </div>
   </div>
   <div class="bottom">
-    <div class="contrib">
-      <div class="contrib-title">贡献品种 · 前 5</div>
-      {{SYMBOL_ROWS_HTML}}
-    </div>
     <div class="quality">
       <div class="quality-title">交易质量</div>
       <div class="quality-grid">
@@ -57,6 +53,14 @@
         <div><span>盈利 / 亏损</span><b>{{WINS}} / {{LOSSES}}</b></div>
         <div><span>流水记录</span><b>{{RECORDS}}</b></div>
       </div>
+      <div class="quality-foot">
+        <div><span>日均净收益</span><b class="{{AVG_CLASS}}">{{AVG}}</b></div>
+        <div><span>最佳单日</span><b class="{{BEST_CLASS}}">{{BEST}} · {{BEST_DAY}}</b></div>
+      </div>
+    </div>
+    <div class="daily-detail">
+      <div class="daily-title">{{DAILY_TITLE}}</div>
+      {{DAILY_DETAIL_HTML}}
     </div>
   </div>
   <div class="note">{{OTHER_NOTE}}</div>

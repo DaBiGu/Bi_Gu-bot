@@ -479,7 +479,7 @@ class BinanceLiveSync:
                 while len(self.orders) > MAX_ORDERS: self.orders.pop(next(iter(self.orders)))
             if execution not in ("TRADE", "CALCULATED") or last_qty <= 0:
                 if execution in ("CANCELED", "EXPIRED", "EXPIRED_IN_MATCH") and context["close_qty"] > 0 and not context["close_notified"]:
-                    self.apply_order_fills(context, symbol, order.get("i"))
+                    self.apply_close(context, symbol, order.get("i"))
                     remaining = self.position_remaining(symbol, position_side)
                     cards.append(("close", self.close_card_data(context, remaining, execution), self.close_message(context, order, remaining, final_status=execution)))
                     context["close_notified"] = True
@@ -513,15 +513,17 @@ class BinanceLiveSync:
                     close_qty = min(last_qty, abs(before_signed)) if before_signed != 0 else 0.0
                     close_direction = "LONG" if before_signed > 0 else "SHORT"
                     open_qty = max(0.0, last_qty - close_qty)
+                    if open_qty < 1e-12: open_qty = 0.0
                     open_direction = "LONG" if side == "BUY" else "SHORT"
-                    if open_qty > 0 and before_signed == 0:
+                    if open_qty > 1e-12 and before_signed == 0:
                         close_qty = 0.0; open_qty = last_qty; open_direction = "LONG" if side == "BUY" else "SHORT"
                 else:
                     open_qty = last_qty
                     open_direction = "LONG" if after_signed > 0 else "SHORT"
             context["maker"] = bool(order.get("m"))
             context["last_update"] = to_int(event.get("T")) or to_int(order.get("T"))
-            if close_qty > 0:
+            final_status = status in ("FILLED", "CANCELED", "EXPIRED", "EXPIRED_IN_MATCH")
+            if close_qty > 1e-12:
                 close_price = last_price
                 commission = abs(to_float(order.get("n")))
                 commission_asset = str(order.get("N") or "USDT")
@@ -534,28 +536,27 @@ class BinanceLiveSync:
                 context["close_commission"] += commission
                 context["close_asset"] = commission_asset
                 context["close_direction"] = close_direction
-                self.apply_close(position_key, position_side, close_direction, close_qty, context["last_update"])
+                self.close_position(position_key, position_side, close_direction, close_qty, context["last_update"])
                 remaining = self.position_remaining(symbol, position_side)
-                final_status = status in ("FILLED", "CANCELED", "EXPIRED", "EXPIRED_IN_MATCH")
                 if final_status or (status == "PARTIALLY_FILLED" and remaining <= 0):
                     if not context["close_notified"]:
-                        if final_status: self.apply_order_fills(context, symbol, order.get("i"))
+                        if final_status: self.apply_close(context, symbol, order.get("i"))
                         cards.append(("close", self.close_card_data(context, remaining, status), self.close_message(context, order, remaining, final_status=status)))
                         context["close_notified"] = True
-            if open_qty > 0:
+            if open_qty > 1e-12:
                 open_price = last_price
                 same_direction = (
                     (position_side in ("LONG", "SHORT") and before_amount > 0)
                     or (position_side == "BOTH" and before_signed != 0 and (before_signed > 0) == (open_direction == "LONG"))
                 )
                 context["open_direction"] = open_direction
-                context["open_action"] = "加" if same_direction else "开"
+                if not context.get("open_action"): context["open_action"] = "加" if same_direction else "开"
                 context["entry_qty"] += open_qty
                 context["entry_notional"] += open_qty * open_price
                 context["entry_price"] = context["entry_notional"] / context["entry_qty"]
                 context["entry_commission"] += abs(to_float(order.get("n")))
                 context["entry_asset"] = str(order.get("N") or "USDT")
-                self.apply_open(position_key, symbol, position_side, open_direction, open_qty, open_price, context["last_update"])
+                self.open_position(position_key, symbol, position_side, open_direction, open_qty, open_price, context["last_update"])
                 opened_position = self.positions.get(position_key)
                 if opened_position is not None:
                     if context["leverage"] > 0:
@@ -564,8 +565,10 @@ class BinanceLiveSync:
                         opened_position["margin_type"] = context["margin_type"]
                 if not context["entry_time"]:
                     context["entry_time"] = to_int((opened_position or {}).get("opened_at")) or context["last_update"]
-                if not context["open_notified"]:
-                    cards.append(("open", self.open_card_data(context, open_qty, open_price), self.open_message(context, open_qty, open_price)))
+                if final_status:
+                    self.apply_open(context, symbol, order_id, position_key, position_side, open_direction, context["last_update"])
+                if final_status and not context["open_notified"]:
+                    cards.append(("open", self.open_card_data(context, context["entry_qty"], context["entry_price"]), self.open_message(context, context["entry_qty"], context["entry_price"])))
                     context["open_notified"] = True
         for text in messages: self.send_text(text)
         for kind, data, fallback in cards: self.emit_trade(kind, data, fallback)
@@ -626,7 +629,7 @@ class BinanceLiveSync:
             for key, position in self.positions.items():
                 if position.get("symbol") == symbol: position["leverage"] = leverage
 
-    def apply_open(self, key: str, symbol: str, position_side: str, direction: str, qty: float, price: float, updated_ts: int) -> None:
+    def open_position(self, key: str, symbol: str, position_side: str, direction: str, qty: float, price: float, updated_ts: int) -> None:
         position = self.positions.get(key) or {}
         current = dict(position) if position else {}
         before = to_float(current.get("amount"))
@@ -642,10 +645,11 @@ class BinanceLiveSync:
             current["signed_amount"] = signed_before + (qty if direction == "LONG" else -qty)
         self.positions[key] = current
 
-    def apply_close(self, key: str, position_side: str, direction: str, qty: float, updated_ts: int) -> None:
+    def close_position(self, key: str, position_side: str, direction: str, qty: float, updated_ts: int) -> None:
         current = dict(self.positions.get(key) or {})
         before = to_float(current.get("amount"))
         after = max(0.0, before - qty)
+        if after < 1e-12: after = 0.0
         current["amount"] = after
         current["updated_ts"] = updated_ts
         if after <= 0:
@@ -663,7 +667,7 @@ class BinanceLiveSync:
             current["signed_amount"] = signed
         self.positions[key] = current
 
-    def apply_order_fills(self, context: dict[str, Any], symbol: str, order_id: Any) -> None:
+    def apply_close(self, context: dict[str, Any], symbol: str, order_id: Any) -> None:
         try: fills = bm.get_account_trades(symbol, int(order_id), limit=1000)
         except Exception as exc:
             logger.warning(f"实盘同步：读取订单成交明细失败：{exc}")
@@ -688,6 +692,30 @@ class BinanceLiveSync:
         context["close_commission"] = commission
         context["close_asset"] = asset
 
+    def apply_open(self, context: dict[str, Any], symbol: str, order_id: Any, position_key: str, position_side: str, direction: str, updated_ts: int) -> None:
+        try: fills = bm.get_account_trades(symbol, int(order_id), limit=1000)
+        except Exception as exc:
+            logger.warning(f"实盘同步：读取开仓成交明细失败：{exc}")
+            return
+        qty = notional = commission = 0.0
+        asset = "USDT"
+        for fill in fills:
+            filled = abs(to_float(fill.get("qty")))
+            if filled <= 0: continue
+            qty += filled
+            notional += filled * to_float(fill.get("price"))
+            commission += abs(to_float(fill.get("commission")))
+            asset = str(fill.get("commissionAsset") or asset)
+        if qty <= 0: return
+        previous_qty = to_float(context.get("entry_qty"))
+        context["entry_qty"] = qty
+        context["entry_notional"] = notional
+        context["entry_price"] = notional / qty
+        context["entry_commission"] = commission
+        context["entry_asset"] = asset
+        missing = max(0.0, qty - previous_qty)
+        if missing > 1e-12: self.open_position(position_key, symbol, position_side, direction, missing, notional / qty, updated_ts)
+
     def position_remaining(self, symbol: str, position_side: str) -> float:
         position = self.positions.get(self.pos_key(symbol, position_side)) or {}
         return to_float(position.get("amount"))
@@ -701,10 +729,10 @@ class BinanceLiveSync:
     def positions_card_data(self) -> dict[str, Any]: return tc.positions_card_data(bm.get_position_risk(), bm.get_account())
 
     def pnl_card_data(self, days: int = 7) -> dict[str, Any]:
-        days = max(int(days), 1)
+        days = max(1, min(int(days), 30))
         end = int(time.time() * 1000)
         start = end - days * 86_400_000
-        return tc.pnl_card_data(bm.get_income(start, end, limit=1000), days)
+        return tc.pnl_card_data(self.collect_income(start, end), days)
 
     def emit_trade(self, kind: str, data: dict[str, Any], fallback: str) -> None:
         with self.lock:

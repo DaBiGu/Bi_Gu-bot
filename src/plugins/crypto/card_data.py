@@ -1,8 +1,37 @@
 from __future__ import annotations
+import math
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from . import binance_market as bm
 from .utils import ORDER_TYPE_CN, base_asset, duration_text, format_ms, margin_mode_cn, mode_text, price, qty, to_float, to_int, tone
+
+def axis_step(span: float) -> float:
+    raw = max(span / 4, 1e-9)
+    unit = 10 ** math.floor(math.log10(raw))
+    frac = raw / unit
+    nice = 1 if frac <= 1 else 2 if frac <= 2 else 2.5 if frac <= 2.5 else 5 if frac <= 5 else 10
+    return nice * unit
+
+def axis_ticks(low: float, high: float) -> list[float]:
+    if high <= low: return [low]
+    step = axis_step(high - low)
+    start = math.floor(low / step) * step
+    ticks = []
+    value = start
+    while value <= high + step * 1e-6 and len(ticks) < 8:
+        if value >= low - step * 1e-6: ticks.append(round(value, 10))
+        value += step
+    if ticks and ticks[-1] < high - step * 0.25: ticks.append(round(high, 10))
+    if ticks and ticks[0] > low + step * 0.25: ticks.insert(0, round(low, 10))
+    if low <= 0 <= high and not any(abs(item) < 1e-9 for item in ticks): ticks.append(0.0)
+    return sorted(set(ticks))
+
+def axis_label(value: float) -> str:
+    abs_value = abs(value)
+    if abs_value >= 1_000_000: return f"{value / 1_000_000:.1f}M".replace(".0M", "M")
+    if abs_value >= 1_000: return f"{value / 1_000:.1f}K".replace(".0K", "K")
+    return f"{value:,.0f}"
 
 def open_card_data(context: dict[str, Any], amount: float, fill_price: float) -> dict[str, Any]:
     symbol = str(context.get("symbol") or "")
@@ -11,12 +40,13 @@ def open_card_data(context: dict[str, Any], amount: float, fill_price: float) ->
     commission = to_float(context.get("entry_commission"))
     commission_asset = str(context.get("entry_asset") or "USDT")
     return {
-        "BADGE_TEXT": "开",
+        "BADGE_TEXT": "买" if direction == "LONG" else "卖",
         "BADGE_CLASS": "long" if direction == "LONG" else "short",
         "SYMBOL": symbol,
         "BASE": base_asset(symbol),
         "ACTION": f"{context.get('open_action') or '开'}{'多' if direction == 'LONG' else '空'}",
         "ORDER_TYPE": ORDER_TYPE_CN.get(context.get("order_type"), context.get("order_type") or "-"),
+        "MODE": mode_text(context.get("margin_type"), leverage),
         "PRICE": price(fill_price, symbol),
         "QTY": qty(amount, symbol),
         "NOTIONAL": bm.format_usdt(amount * fill_price),
@@ -78,23 +108,29 @@ def position_row_html(item: dict[str, Any]) -> str:
     side_class = "long" if item["side"] == "LONG" else "short"
     side_text = "多" if item["side"] == "LONG" else "空"
     return (
-        f'<div class="pos"><div class="pos-top"><div class="pos-id">'
+        f'<div class="pos-card"><div class="pc-head"><div class="pc-id">'
         f'<span class="side {side_class}">{side_text}</span>'
-        f'<span class="symbol">{item["symbol"]}</span><span class="perp">永续</span>'
-        f'<span class="mode">{item["mode"]}</span></div>'
-        f'<div class="pos-pnl"><span class="pnl {item["pnl_class"]}">{item["pnl"]}</span>'
-        f'<span class="roe {item["pnl_class"]}">{item["roe"]}</span></div></div>'
-        f'<div class="pos-grid">'
-        f'<div><label>持仓量 ({item["base"]})</label><b>{item["qty"]}</b></div>'
-        f'<div><label>开仓价 (USDT)</label><b>{item["entry"]}</b></div>'
-        f'<div><label>标记价 (USDT)</label><b>{item["mark"]}</b></div>'
-        f'<div><label>强平价 (USDT)</label><b>{item["liq"]}</b></div>'
-        f'</div><div class="pos-foot"><span>保证金 {item["margin"]} USDT</span>'
-        f'<span class="notional">名义价值 {item["notional"]} USDT</span></div></div>'
+        f'<span class="symbol">{item["symbol"]}</span><span class="tag">永续</span>'
+        f'<span class="tag mode">{item["mode"]}</span></div></div>'
+        f'<div class="pc-pnl"><div><span class="label">盈亏 (USDT)</span>'
+        f'<div class="big {item["pnl_class"]}">{item["pnl"]}</div></div>'
+        f'<div class="right"><span class="label">回报率</span>'
+        f'<div class="roi {item["pnl_class"]}">{item["roe"]}</div></div></div>'
+        f'<div class="pc-grid">'
+        f'<div><span class="label">持仓数量 (USDT)</span><b>{item["notional"]}</b></div>'
+        f'<div><span class="label">保证金 (USDT)</span><b>{item["margin"]}</b></div>'
+        f'<div><span class="label">保证金比率</span><b>{item["margin_ratio"]}</b></div>'
+        f'</div><div class="pc-grid">'
+        f'<div><span class="label">开仓价格 (USDT)</span><b>{item["entry"]}</b></div>'
+        f'<div><span class="label">标记价格 (USDT)</span><b>{item["mark"]}</b></div>'
+        f'<div><span class="label">强平价格 (USDT)</span><b>{item["liq"]}</b></div>'
+        f'</div></div>'
     )
 
 def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
+    try: brackets = bm.get_leverage_brackets()
+    except Exception: brackets = {}
     for row in rows:
         amount = abs(to_float(row.get("positionAmt")))
         if amount <= 0:
@@ -108,6 +144,12 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
         margin = notional / leverage if leverage > 0 else 0.0
         pnl = to_float(row.get("unRealizedProfit"))
         liq = to_float(row.get("liquidationPrice"))
+        maintenance = to_float(row.get("maintenanceMargin") or row.get("maintMargin"))
+        if maintenance <= 0 and notional > 0:
+            for bracket in brackets.get(symbol, []):
+                if to_float(bracket.get("notionalFloor")) <= notional <= to_float(bracket.get("notionalCap")):
+                    maintenance = notional * to_float(bracket.get("maintMarginRatio"))
+                    break
         items.append({
             "symbol": symbol,
             "base": base_asset(symbol),
@@ -123,6 +165,7 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
             "pnl_value": pnl,
             "pnl_class": tone(pnl),
             "roe": f"{pnl / margin * 100:+.2f}%" if margin > 0 else "--",
+            "margin_ratio": f"{maintenance / margin * 100:.2f}%" if maintenance > 0 and margin > 0 else "--",
         })
     items.sort(key=lambda item: abs(item["pnl_value"]), reverse=True)
     total_pnl = sum(to_float(row.get("unRealizedProfit")) for row in rows)
@@ -145,35 +188,93 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
     }
 
 def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
+    days = max(1, int(days))
+    tz = timezone(timedelta(hours=8))
+    end_date = datetime.now(tz).date()
+    start_date = end_date - timedelta(days=days - 1)
+    start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=tz)
+    start_ms = int(start.timestamp() * 1000)
+    end_ms = int(time.time() * 1000)
+    daily = {start_date + timedelta(days=index): {"net": 0.0, "realized": 0.0, "commission": 0.0, "funding": 0.0} for index in range(days)}
     realized = commission = funding = other = 0.0
-    symbols: dict[str, float] = {}
     wins = losses = 0
     for record in records:
+        stamp = to_int(record.get("time"))
+        if stamp < start_ms or stamp > end_ms: continue
         income_type = str(record.get("incomeType") or "")
         income = to_float(record.get("income"))
-        symbol = str(record.get("symbol") or "")
+        bucket = daily.get(datetime.fromtimestamp(stamp / 1000, tz).date())
         if income_type == "REALIZED_PNL":
             realized += income
-            symbols[symbol] = symbols.get(symbol, 0.0) + income
+            if bucket is not None: bucket["realized"] += income
             if income > 0: wins += 1
             elif income < 0: losses += 1
-        elif income_type == "COMMISSION": commission += income
-        elif income_type == "FUNDING_FEE": funding += income
+        elif income_type == "COMMISSION":
+            commission += income
+            if bucket is not None: bucket["commission"] += income
+        elif income_type == "FUNDING_FEE":
+            funding += income
+            if bucket is not None: bucket["funding"] += income
         else: other += income
+        if bucket is not None and income_type in ("REALIZED_PNL", "COMMISSION", "FUNDING_FEE"): bucket["net"] += income
     net = realized + commission + funding
-    scale = max(abs(realized), abs(commission), abs(funding), 1.0)
-    top_symbols = sorted(symbols.items(), key=lambda pair: abs(pair[1]), reverse=True)[:5]
-    max_symbol = max((abs(value) for _, value in top_symbols), default=1.0)
-    symbol_html = "".join(
-        f'<div class="sym-row"><span class="sym-name">{symbol or "-"}</span>'
-        f'<div class="sym-track"><i class="{"up" if value >= 0 else "down"}" '
-        f'style="width:{max(3.0, abs(value) / max_symbol * 100):.1f}%;"></i></div>'
-        f'<b class="{tone(value)}">{bm.format_usdt(value, signed=True)}</b></div>'
-        for symbol, value in top_symbols
-    )
+    values = [bucket["net"] for bucket in daily.values()]
+    cumulative = []
+    running = 0.0
+    for value in values:
+        running += value
+        cumulative.append(running)
+    scale_values = values + cumulative
+    high, low = max([0.0] + scale_values), min([0.0] + scale_values)
+    span = max(high - low, 1.0)
+    def bottom(value: float) -> float: return (value - low) / span * 100
+    zero = max(0.0, min(100.0, bottom(0)))
+    tick_values = axis_ticks(low, high)
+    y_axis = "".join(f'<span style="bottom:{bottom(value):.2f}%">{axis_label(value)}</span>' for value in tick_values)
+    line_points = []
+    for index, value in enumerate(cumulative):
+        x = (index + 0.5) / days * 100
+        line_points.append(f"{x:.2f},{100 - bottom(value):.2f}")
+    line_start = f"0,{100 - bottom(0):.2f}"
+    line_path = f"M {line_start} L " + " L ".join(line_points)
+    best_day, best_bucket = max(daily.items(), key=lambda pair: pair[1]["net"])
+    average = net / days
+    bars = []
+    labels = []
+    rows = []
+    label_step = max(1, (days + 9) // 10)
+    for index, (day, bucket) in enumerate(daily.items()):
+        value = bucket["net"]
+        bar_bottom = bottom(value)
+        if value >= 0:
+            style = f"bottom:{zero:.2f}%;height:{max(bar_bottom - zero, 0):.2f}%;"
+        else:
+            style = f"top:{100 - zero:.2f}%;height:{max(zero - bar_bottom, 0):.2f}%;"
+        label = f"{day:%m-%d}" if index % label_step == 0 or index == days - 1 else ""
+        bars.append(f'<div class="bar-col"><div class="bar-area"><i class="bar {tone(value)}" style="{style}"></i></div></div>')
+        labels.append(f'<div class="chart-label">{label}</div>')
+        if days <= 10:
+            rows.append(
+                f'<div class="daily-row"><span>{day:%m-%d}</span><b class="{tone(value)}">{bm.format_usdt(value, signed=True)}</b>'
+                f'<span>{bm.format_usdt(bucket["realized"], signed=True)}</span>'
+                f'<span>{bm.format_usdt(bucket["commission"], signed=True)}</span>'
+                f'<span>{bm.format_usdt(bucket["funding"], signed=True)}</span></div>'
+            )
+    if days <= 10:
+        detail = '<div class="daily-table"><div class="daily-row daily-head"><span>日期</span><b>净收益</b><span>已实现</span><span>手续费</span><span>资金费</span></div>' + "".join(rows) + '</div>'
+    else:
+        positive_days = sum(1 for value in values if value > 0)
+        negative_days = sum(1 for value in values if value < 0)
+        worst_day, worst_bucket = min(daily.items(), key=lambda pair: pair[1]["net"])
+        detail = (
+            '<div class="daily-summary">'
+            f'<div><span>盈利天数</span><b class="up">{positive_days}</b></div>'
+            f'<div><span>亏损天数</span><b class="down">{negative_days}</b></div>'
+            f'<div><span>最佳单日</span><b class="{tone(best_bucket["net"])}">{bm.format_usdt(best_bucket["net"], signed=True)} · {best_day:%m-%d}</b></div>'
+            f'<div><span>最差单日</span><b class="{tone(worst_bucket["net"])}">{bm.format_usdt(worst_bucket["net"], signed=True)} · {worst_day:%m-%d}</b></div>'
+            '</div>'
+        )
     total_trades = wins + losses
-    end = int(time.time() * 1000)
-    start = end - days * 86_400_000
     return {
         "PERIOD": f"近 {days} 天",
         "NET": bm.format_usdt(net, signed=True),
@@ -184,15 +285,25 @@ def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
         "COMMISSION_CLASS": tone(commission),
         "FUNDING": bm.format_usdt(funding, signed=True),
         "FUNDING_CLASS": tone(funding),
-        "REALIZED_W": max(3.0, abs(realized) / scale * 100),
-        "COMMISSION_W": max(3.0, abs(commission) / scale * 100),
-        "FUNDING_W": max(3.0, abs(funding) / scale * 100),
-        "SYMBOL_ROWS_HTML": symbol_html,
+        "AVG": bm.format_usdt(average, signed=True),
+        "AVG_CLASS": tone(average),
+        "BEST": bm.format_usdt(best_bucket["net"], signed=True),
+        "BEST_CLASS": tone(best_bucket["net"]),
+        "BEST_DAY": f"{best_day:%m-%d}",
+        "CHART_CLASS": "single" if days == 1 else ("many" if days > 10 else ""),
+        "CHART_NOTE": "UTC+8 · 自然日 · 黄线=累计",
+        "DAILY_TITLE": "每日明细" if days <= 10 else "区间概览",
+        "DAILY_DETAIL_HTML": detail,
+        "ZERO_PCT": f"{zero:.2f}",
+        "Y_AXIS_HTML": y_axis,
+        "DAILY_BARS_HTML": "".join(bars),
+        "DAILY_LABELS_HTML": "".join(labels),
+        "LINE_PATH": line_path,
         "TRADES": total_trades,
         "WINS": wins,
         "LOSSES": losses,
         "WIN_RATE": f"{wins / total_trades * 100:.0f}%" if total_trades else "--",
         "RECORDS": len(records),
         "OTHER_NOTE": f"其他流水 {bm.format_usdt(other, signed=True)} USDT 未计入净收益" if abs(other) > 1e-9 else "仅统计已实现盈亏、手续费与资金费",
-        "RANGE": f"{format_ms(start)[:10]} → {format_ms(end)[:10]}",
+        "RANGE": f"{start_date:%Y-%m-%d} → {end_date:%Y-%m-%d}",
     }

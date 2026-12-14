@@ -7,42 +7,26 @@
 </head>
 <body>
 <div class="root receipt" id="card-root">
-  <div class="receipt-tape">
-    <span>BINANCE FUTURES · TRADE RECEIPT</span>
-    <span class="tag">平仓回执</span>
+  <div class="tx-head">
+    <div class="tx-id"><span class="side {{SIDE_CLASS}}">{{SIDE_TEXT}}</span>
+      <span class="symbol">{{SYMBOL}}</span><span class="tag">永续</span><span class="tag mode">{{MODE}}</span></div>
+    <div class="tx-state">{{CLOSE_MODE}}</div>
   </div>
-  <div class="receipt-head">
-    <div class="receipt-id">
-      <span class="badge {{BADGE_CLASS}}">{{BADGE_TEXT}}</span>
-      <span class="symbol">{{SYMBOL}}</span>
-      <span class="perp">永续</span>
-    </div>
-    <div class="receipt-status"><i></i>FILLED</div>
+  <div class="tx-action">{{ACTION}} · {{ORDER_TYPE}}</div>
+  <div class="tx-hero three">
+    <div class="tx-main"><span class="label">已实现盈亏 (USDT)</span><b class="big {{PNL_CLASS}}">{{PNL}}</b></div>
+    <div class="tx-mid"><span class="label">回报率</span><b class="roi {{ROI_CLASS}}">{{ROI}}</b></div>
+    <div class="tx-side"><span class="label">已平仓量 ({{BASE}})</span><b class="qty">{{QTY}}</b></div>
   </div>
-  <div class="receipt-action"><b>{{ACTION}}</b> · {{ORDER_TYPE}} · {{CLOSE_MODE}}</div>
-  <div class="receipt-hero">
-    <div>
-      <div class="label">已实现盈亏 (USDT)</div>
-      <div class="big {{PNL_CLASS}}">{{PNL}}</div>
-      <div class="hero-sub">{{PNL_CN}}</div>
-    </div>
-    <div class="right">
-      <div class="label">回报率</div>
-      <div class="big {{ROI_CLASS}}">{{ROI}}</div>
-      <div class="unit">保证金回报率</div>
-    </div>
+  <div class="tx-grid">
+    <div><span class="label">开仓均价</span><b>{{ENTRY}}</b></div>
+    <div><span class="label">平仓均价</span><b>{{EXIT}}</b></div>
+    <div><span class="label">手续费</span><b>{{FEE}}</b></div>
   </div>
-  <div class="receipt-lines">
-    <div class="receipt-line"><span>平仓数量</span><b>{{QTY}}<span class="unit">{{BASE}}</span></b></div>
-    <div class="receipt-line"><span>开仓均价</span><b>{{ENTRY}}<span class="unit">USDT</span></b></div>
-    <div class="receipt-line"><span>平仓均价</span><b>{{EXIT}}<span class="unit">USDT</span></b></div>
-    <div class="receipt-line"><span>持仓时间</span><b>{{HOLDING}}</b></div>
-    <div class="receipt-line"><span>手续费</span><b>{{FEE}}</b></div>
-    <div class="receipt-line"><span>平仓时间</span><b>{{TIME}}</b></div>
-  </div>
-  <div class="foot">
-    <span>平仓自动播报 · 实盘同步</span>
-    <span>Binance U 本位永续</span>
+  <div class="tx-grid">
+    <div><span class="label">开仓时间</span><b>{{OPEN_TIME}}</b></div>
+    <div><span class="label">平仓时间</span><b>{{CLOSE_TIME}}</b></div>
+    <div><span class="label">持仓时间</span><b>{{HOLDING}}</b></div>
   </div>
 </div>
 </body>

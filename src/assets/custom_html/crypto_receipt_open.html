@@ -7,40 +7,24 @@
 </head>
 <body>
 <div class="root receipt" id="card-root">
-  <div class="receipt-tape">
-    <span>BINANCE FUTURES · TRADE RECEIPT</span>
-    <span class="tag">开仓回执</span>
+  <div class="tx-head">
+    <div class="tx-id"><span class="side {{BADGE_CLASS}}">{{BADGE_TEXT}}</span>
+      <span class="symbol">{{SYMBOL}}</span><span class="tag">永续</span><span class="tag mode">{{MODE}}</span></div>
+    <div class="tx-state">开仓</div>
   </div>
-  <div class="receipt-head">
-    <div class="receipt-id">
-      <span class="badge {{BADGE_CLASS}}">{{BADGE_TEXT}}</span>
-      <span class="symbol">{{SYMBOL}}</span>
-      <span class="perp">永续</span>
-    </div>
-    <div class="receipt-status"><i></i>FILLED</div>
+  <div class="tx-action">{{ACTION}} · {{ORDER_TYPE}}</div>
+  <div class="tx-hero">
+    <div class="tx-main"><span class="label">成交均价 (USDT)</span><b class="big">{{PRICE}}</b></div>
+    <div class="tx-side"><span class="label">成交数量</span><b class="qty">{{QTY}}</b><span class="unit">{{BASE}}</span></div>
   </div>
-  <div class="receipt-action"><b>{{ACTION}}</b> · {{ORDER_TYPE}}</div>
-  <div class="receipt-hero">
-    <div>
-      <div class="label">成交均价 (USDT)</div>
-      <div class="big">{{PRICE}}</div>
-    </div>
-    <div class="right">
-      <div class="label">成交数量</div>
-      <div class="big">{{QTY}}</div>
-      <div class="unit">{{BASE}}</div>
-    </div>
+  <div class="tx-grid">
+    <div><span class="label">名义价值</span><b>{{NOTIONAL}} <small>USDT</small></b></div>
+    <div><span class="label">杠杆</span><b>{{LEVERAGE}}</b></div>
+    <div><span class="label">保证金模式</span><b>{{MARGIN_MODE}}</b></div>
   </div>
-  <div class="receipt-lines">
-    <div class="receipt-line"><span>名义价值</span><b>{{NOTIONAL}}<span class="unit">USDT</span></b></div>
-    <div class="receipt-line"><span>杠杆</span><b>{{LEVERAGE}}</b></div>
-    <div class="receipt-line"><span>保证金模式</span><b>{{MARGIN_MODE}}</b></div>
-    <div class="receipt-line"><span>手续费</span><b>{{FEE}}</b></div>
-    <div class="receipt-line"><span>成交时间</span><b>{{TIME}}</b></div>
-  </div>
-  <div class="foot">
-    <span>开仓自动播报 · 实盘同步</span>
-    <span>Binance U 本位永续</span>
+  <div class="tx-grid two">
+    <div><span class="label">手续费</span><b>{{FEE}}</b></div>
+    <div><span class="label">成交时间</span><b>{{TIME}}</b></div>
   </div>
 </div>
 </body>

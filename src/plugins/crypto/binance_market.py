@@ -21,6 +21,9 @@ local = threading.local()
 exchange_lock = threading.RLock()
 exchange_info: dict[str, Any] | None = None
 exchange_info_ts = 0.0
+leverage_lock = threading.RLock()
+leverage_brackets: dict[str, list[dict[str, Any]]] | None = None
+leverage_ts = 0.0
 clock_offset_ms = 0
 clock_sync_ts = 0.0
 clock_lock = threading.Lock()
@@ -197,6 +200,19 @@ def get_position_risk() -> list[dict[str, Any]]:
 
 def get_account() -> dict[str, Any]:
     return dump(call("account_information_v3"))
+
+def get_leverage_brackets(force: bool = False) -> dict[str, list[dict[str, Any]]]:
+    global leverage_brackets, leverage_ts
+    now = time.time()
+    with leverage_lock:
+        if not force and leverage_brackets is not None and now - leverage_ts < 3600: return leverage_brackets
+    data = call("notional_and_leverage_brackets")
+    rows = data if isinstance(data, list) else getattr(data, "actual_instance", data)
+    result = {str(row.get("symbol")): list(row.get("brackets") or []) for row in (dump(item) for item in rows)}
+    with leverage_lock:
+        leverage_brackets = result
+        leverage_ts = time.time()
+    return result
 
 def get_income(start_time: int | None = None, end_time: int | None = None, income_type: str | None = None, limit: int = 1000) -> list[dict[str, Any]]:
     data = call("get_income_history", start_time=start_time, end_time=end_time, income_type=income_type, limit=max(1, min(as_int(limit, 1000), 1000)))

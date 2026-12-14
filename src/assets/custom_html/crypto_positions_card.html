@@ -7,30 +7,21 @@
 </head>
 <body>
 <div class="root positions" id="card-root">
-  <div class="pos-head">
-    <div>
-      <div class="eyebrow">BINANCE FUTURES</div>
-      <div class="pos-title">永续持仓 <span class="count">{{COUNT}}</span></div>
-      <div class="pos-sub">U 本位合约 · 全仓/逐仓 · 实时查询</div>
+  <div class="summary-head">
+    <div class="summary-left">
+      <div class="summary-title">永续持仓 <span class="count">{{COUNT}}</span></div>
+      <div class="summary-sub">Binance U 本位永续 · 实时查询</div>
     </div>
-    <div class="pos-total">
-      <div class="label">未实现盈亏 (USDT)</div>
-      <div class="big {{TOTAL_PNL_CLASS}}">{{TOTAL_PNL}}</div>
-      <div class="sub {{TOTAL_PNL_CLASS}}">{{TOTAL_ROI}}</div>
-    </div>
+    <div class="summary-total"><span class="label">未实现盈亏 (USDT)</span>
+      <b class="{{TOTAL_PNL_CLASS}}">{{TOTAL_PNL}}</b><span class="{{TOTAL_PNL_CLASS}} roi">{{TOTAL_ROI}}</span></div>
   </div>
   <div class="summary">
     <div><span>钱包余额 (USDT)</span><b>{{WALLET}}</b></div>
     <div><span>保证金余额 (USDT)</span><b>{{MARGIN_BALANCE}}</b></div>
     <div><span>可用余额 (USDT)</span><b>{{AVAILABLE}}</b></div>
   </div>
-  <div class="positions">
-    {{POSITION_ROWS_HTML}}
-  </div>
-  <div class="foot">
-    <span>更新时间 {{UPDATED}}</span>
-    <span>Binance U 本位永续 · 实盘查询</span>
-  </div>
+  <div class="positions">{{POSITION_ROWS_HTML}}</div>
+  <div class="foot"><span>更新时间 {{UPDATED}}</span><span>Binance U 本位永续</span></div>
 </div>
 </body>
 </html>

@@ -11,7 +11,11 @@ FONTS = {"noto-sans": os.getcwd() + "/src/assets/fonts/NotoSansCJKsc-VF.otf",
          "HYWenHei-85W": os.getcwd() + "/src/assets/fonts/HYWenHei-85W.otf",
          "Saira": os.getcwd() + "/src/assets/fonts/Saira-Regular.ttf",
          "sourcehan-sans": os.getcwd() + "/src/assets/fonts/SourceHanSansSC-Regular.ttf",
-         "noto-color-emoji": os.getcwd() + "/src/assets/fonts/NotoColorEmoji-Regular.ttf",}
+         "noto-color-emoji": os.getcwd() + "/src/assets/fonts/NotoColorEmoji-Regular.ttf",
+         "binance-nova": os.getcwd() + "/src/assets/fonts/BinanceNova-Regular.woff2",
+         "binance-nova-medium": os.getcwd() + "/src/assets/fonts/BinanceNova-Medium.woff2",
+         "binance-nova-semibold": os.getcwd() + "/src/assets/fonts/BinanceNova-SemiBold.woff2",
+         "binance-nova-bold": os.getcwd() + "/src/assets/fonts/BinanceNova-Bold.woff2",}
 
 def get_font_path(font_name: str) -> str:
     return FONTS[font_name]

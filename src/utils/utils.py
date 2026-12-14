@@ -18,10 +18,14 @@ def get_IO_path(filename: str, file_type: str) -> str:
 def get_asset_path(subpath: str) -> str:
     return os.getcwd() + f"/src/assets/{subpath}"
 
-def load_asset_html(subpath: str) -> tuple[str, str]:
+def load_asset_html(subpath: str, *extra_css: str) -> tuple[str, str]:
     with open(get_asset_path(f"custom_html/{subpath}.html"), "r", encoding = "utf-8") as f: template = f.read()
-    with open(get_asset_path(f"custom_html/{subpath}.css"), "r", encoding = "utf-8") as f: css = f.read()
-    return template, css
+    parts = []
+    for name in dict.fromkeys((*extra_css, subpath)):
+        path = get_asset_path(f"custom_html/{name}.css")
+        if os.path.exists(path):
+            with open(path, "r", encoding = "utf-8") as f: parts.append(f.read())
+    return template, "\n".join(parts)
 
 def second_to_hms(seconds, eng: bool = False) -> str:
     h, r = divmod(seconds, 3600)

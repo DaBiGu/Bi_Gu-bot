@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>盈亏统计</title>
+{{STYLE_BLOCK}}
+</head>
+<body>
+<div class="root pnl" id="card-root">
+  <div class="pnl-head">
+    <div>
+      <div class="eyebrow">PERFORMANCE</div>
+      <div class="pnl-title">盈亏统计 <span class="period">{{PERIOD}}</span></div>
+      <div class="pnl-sub">Binance U 本位永续 · 已实现口径 · UTC+8</div>
+    </div>
+    <div class="pnl-net">
+      <div class="label">净收益 (USDT)</div>
+      <div class="big {{NET_CLASS}}">{{NET}}</div>
+      <div class="sub">已实现盈亏 + 手续费 + 资金费</div>
+    </div>
+  </div>
+  <div class="stats">
+    <div><span>已实现盈亏 (USDT)</span><b class="{{REALIZED_CLASS}}">{{REALIZED}}</b></div>
+    <div><span>手续费 (USDT)</span><b class="{{COMMISSION_CLASS}}">{{COMMISSION}}</b></div>
+    <div><span>资金费 (USDT)</span><b class="{{FUNDING_CLASS}}">{{FUNDING}}</b></div>
+  </div>
+  <div class="section">
+    <div class="section-title">收益构成</div>
+    <div class="composition">
+      <div class="bar-row">
+        <span>已实现盈亏</span>
+        <div class="track"><i class="up" style="width:{{REALIZED_W}}%;"></i></div>
+        <b class="up">{{REALIZED}}</b>
+      </div>
+      <div class="bar-row">
+        <span>手续费</span>
+        <div class="track"><i class="down" style="width:{{COMMISSION_W}}%;"></i></div>
+        <b class="down">{{COMMISSION}}</b>
+      </div>
+      <div class="bar-row">
+        <span>资金费</span>
+        <div class="track"><i class="gold" style="width:{{FUNDING_W}}%;"></i></div>
+        <b class="{{FUNDING_CLASS}}">{{FUNDING}}</b>
+      </div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="contrib">
+      <div class="contrib-title">贡献品种 · 前 5</div>
+      {{SYMBOL_ROWS_HTML}}
+    </div>
+    <div class="quality">
+      <div class="quality-title">交易质量</div>
+      <div class="quality-grid">
+        <div><span>交易笔数</span><b>{{TRADES}}</b></div>
+        <div><span>胜率</span><b class="up">{{WIN_RATE}}</b></div>
+        <div><span>盈利 / 亏损</span><b>{{WINS}} / {{LOSSES}}</b></div>
+        <div><span>流水记录</span><b>{{RECORDS}}</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="note">{{OTHER_NOTE}}</div>
+  <div class="foot">
+    <span>{{RANGE}}</span>
+    <span>Binance U 本位永续 · 实盘统计</span>
+  </div>
+</div>
+</body>
+</html>

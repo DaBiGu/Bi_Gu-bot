@@ -1,0 +1,223 @@
+.root.pnl {
+  width: 860px;
+  padding: 28px 30px 18px;
+}
+.pnl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.pnl-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.period {
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--muted);
+  font-family: "CryptoCardSans", sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+}
+.pnl-sub {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.pnl-net {
+  text-align: right;
+}
+.pnl-net .big {
+  margin-top: 5px;
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.pnl-net .sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--line);
+}
+.stats > div {
+  padding: 12px 14px;
+  background: var(--panel);
+}
+.stats span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+.stats b {
+  display: block;
+  margin-top: 6px;
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+}
+.section {
+  margin-top: 16px;
+}
+.section-title {
+  color: #b7bdc6;
+  font-size: 12px;
+  font-weight: 500;
+}
+.composition {
+  margin-top: 9px;
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 86px 1fr 92px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+.bar-row + .bar-row {
+  border-top: 1px solid rgba(43, 49, 57, 0.6);
+}
+.bar-row span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.bar-row b {
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: right;
+}
+.track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #2b3139;
+}
+.track i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.track i.up {
+  background: var(--up);
+}
+.track i.down {
+  background: var(--down);
+}
+.track i.gold {
+  background: var(--gold);
+}
+.bottom {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.contrib {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.contrib-title {
+  color: #b7bdc6;
+  font-size: 11px;
+}
+.sym-row {
+  display: grid;
+  grid-template-columns: 94px 1fr 80px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+}
+.sym-row + .sym-row {
+  border-top: 1px solid rgba(43, 49, 57, 0.58);
+}
+.sym-name {
+  overflow: hidden;
+  color: var(--text);
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sym-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #2b3139;
+}
+.sym-track i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--up);
+}
+.sym-track i.down {
+  background: var(--down);
+}
+.sym-row b {
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  text-align: right;
+}
+.quality {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.quality-title {
+  color: #b7bdc6;
+  font-size: 11px;
+}
+.quality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.quality-grid span {
+  display: block;
+  color: var(--muted);
+  font-size: 9px;
+}
+.quality-grid b {
+  display: block;
+  margin-top: 4px;
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+}
+.note {
+  margin-top: 11px;
+  color: var(--faint);
+  font-size: 10px;
+}
+.pnl .foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}

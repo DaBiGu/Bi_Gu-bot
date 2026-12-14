@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>开仓回执</title>
+{{STYLE_BLOCK}}
+</head>
+<body>
+<div class="root receipt" id="card-root">
+  <div class="receipt-tape">
+    <span>BINANCE FUTURES · TRADE RECEIPT</span>
+    <span class="tag">开仓回执</span>
+  </div>
+  <div class="receipt-head">
+    <div class="receipt-id">
+      <span class="badge {{BADGE_CLASS}}">{{BADGE_TEXT}}</span>
+      <span class="symbol">{{SYMBOL}}</span>
+      <span class="perp">永续</span>
+    </div>
+    <div class="receipt-status"><i></i>FILLED</div>
+  </div>
+  <div class="receipt-action"><b>{{ACTION}}</b> · {{ORDER_TYPE}}</div>
+  <div class="receipt-hero">
+    <div>
+      <div class="label">成交均价 (USDT)</div>
+      <div class="big">{{PRICE}}</div>
+    </div>
+    <div class="right">
+      <div class="label">成交数量</div>
+      <div class="big">{{QTY}}</div>
+      <div class="unit">{{BASE}}</div>
+    </div>
+  </div>
+  <div class="receipt-lines">
+    <div class="receipt-line"><span>名义价值</span><b>{{NOTIONAL}}<span class="unit">USDT</span></b></div>
+    <div class="receipt-line"><span>杠杆</span><b>{{LEVERAGE}}</b></div>
+    <div class="receipt-line"><span>保证金模式</span><b>{{MARGIN_MODE}}</b></div>
+    <div class="receipt-line"><span>手续费</span><b>{{FEE}}</b></div>
+    <div class="receipt-line"><span>成交时间</span><b>{{TIME}}</b></div>
+  </div>
+  <div class="foot">
+    <span>开仓自动播报 · 实盘同步</span>
+    <span>Binance U 本位永续</span>
+  </div>
+</div>
+</body>
+</html>

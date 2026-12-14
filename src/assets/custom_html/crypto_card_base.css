@@ -1,0 +1,148 @@
+@font-face {
+  font-family: "BinanceNova";
+  src: url("{{FONT_NOVA_URL}}") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "BinanceNova";
+  src: url("{{FONT_NOVA_MEDIUM_URL}}") format("woff2");
+  font-weight: 500;
+  font-display: block;
+}
+@font-face {
+  font-family: "BinanceNova";
+  src: url("{{FONT_NOVA_SEMIBOLD_URL}}") format("woff2");
+  font-weight: 600;
+  font-display: block;
+}
+@font-face {
+  font-family: "BinanceNova";
+  src: url("{{FONT_NOVA_BOLD_URL}}") format("woff2");
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: "CryptoCardSans";
+  src: url("{{FONT_SANS_URL}}") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: "CryptoCardEmoji";
+  src: url("{{FONT_EMOJI_URL}}") format("truetype");
+  font-weight: 400;
+  font-display: block;
+}
+:root {
+  --bg: #0b0e11;
+  --card: #181a20;
+  --panel: #1e2329;
+  --soft: #22262e;
+  --line: #2b3139;
+  --text: #eaecef;
+  --muted: #848e9c;
+  --faint: #5e6673;
+  --up: #0ecb81;
+  --down: #f6465d;
+  --gold: #fcd535;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  background: var(--bg);
+  font-family: "BinanceNova", "CryptoCardSans", "CryptoCardEmoji", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.root {
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.up {
+  color: var(--up);
+}
+.down {
+  color: var(--down);
+}
+.flat {
+  color: var(--text);
+}
+.label {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.side {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: #fff;
+  font-family: "CryptoCardSans", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+.side.long {
+  background: var(--up);
+}
+.side.short {
+  background: var(--down);
+}
+.side.gold {
+  color: #181a20;
+  background: var(--gold);
+}
+.symbol {
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.perp {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.mode {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: #b7bdc6;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.eyebrow {
+  color: var(--gold);
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.mono {
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-weight: 500;
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--faint);
+  font-size: 10px;
+}

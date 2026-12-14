@@ -34,10 +34,12 @@ def launch_driver(load_extension: bool, page_load_timeout: float):
             options.add_extension(EXTENSION_PATH)
         except Exception:
             pass
-    driver = webdriver.Chrome(
-        executable_path = get_asset_path(f"chrome/{chromedriver_filename()}"),
-        options = options,
-    )
+    executable = os.getenv("CHROME_DRIVER") or get_asset_path(f"chrome/{chromedriver_filename()}")
+    try:
+        from selenium.webdriver.chrome.service import Service as ChromeService
+        driver = webdriver.Chrome(service = ChromeService(executable), options = options)
+    except (ImportError, TypeError):
+        driver = webdriver.Chrome(executable_path = executable, options = options)
     driver.set_page_load_timeout(page_load_timeout)
     driver.set_script_timeout(SCRIPT_TIMEOUT)
     return driver

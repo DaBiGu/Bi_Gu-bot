@@ -10,10 +10,10 @@ def get_market_fear_greed_index():
     radius, width = 0.4, 0.1
     cmap = LinearSegmentedColormap.from_list("_", ['green', 'yellow', 'red'])
     url = "https://api.alternative.me/fng/?limit=8"
-    response = requests.get(url)
+    response = requests.get(url, timeout = 10)
     data = response.json()
     indexs = [int(data['data'][i]['value']) for i in [0, 1, 7]]
-    _types = [data['data'][i]['value_classification'] for i in [0, 1, 7]]
+    classifications = [data['data'][i]['value_classification'] for i in [0, 1, 7]]
     index = indexs[0]
     fig, ax = plt.subplots(figsize=(8, 8), subplot_kw={'aspect': 'equal'})
     plt.style.use('default')
@@ -40,11 +40,11 @@ def get_market_fear_greed_index():
     def judge_color(value):
         return '#FF474C' if value < 20 else "#FFA500" if value < 40 else "gray" if value < 60 else "#9ACD32" if value < 80 else "green"
     ax.text(0.5, 0.6, f'{indexs[0]}', ha='center', va='center', fontsize=48, fontweight='bold', color='white')
-    ax.text(0.5, 0.46, f'{_types[0]}', ha='center', va='center', fontsize=48, fontweight='bold', color=judge_color(indexs[0]))
+    ax.text(0.5, 0.46, f'{classifications[0]}', ha='center', va='center', fontsize=48, fontweight='bold', color=judge_color(indexs[0]))
     ax.text(0.25, 0.28, f'Yesterday\n{indexs[1]}', ha='center', va='center', fontsize=24, fontweight='bold', color='white')
-    ax.text(0.25, 0.18, f'{_types[1]}', ha='center', va='center', fontsize=24, fontweight='bold', color=judge_color(indexs[1]))
+    ax.text(0.25, 0.18, f'{classifications[1]}', ha='center', va='center', fontsize=24, fontweight='bold', color=judge_color(indexs[1]))
     ax.text(0.75, 0.28, f'Last Week\n{indexs[2]}', ha='center', va='center', fontsize=24, fontweight='bold', color='white')
-    ax.text(0.75, 0.18, f'{_types[2]}', ha='center', va='center', fontsize=24, fontweight='bold', color=judge_color(indexs[2]))
+    ax.text(0.75, 0.18, f'{classifications[2]}', ha='center', va='center', fontsize=24, fontweight='bold', color=judge_color(indexs[2]))
     ax.text(0.59, 0.08, "Crypto Market Fear & Greed Index", ha='center', fontsize = 18, color = "white", fontweight='bold')
     ax.text(0.55, 0.02, get_copyright_str(), ha='center', fontsize = 15, color = "white")
     

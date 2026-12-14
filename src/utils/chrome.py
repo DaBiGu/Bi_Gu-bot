@@ -156,7 +156,7 @@ class Chrome:
             if time.monotonic() >= deadline: return False
             await asyncio.sleep(interval)
 
-    def render_html(self, html_path: str, output_path: str, root_id: str, min_window_width: int, min_window_height: int) -> None:
+    def render_html(self, html_path: str, output_path: str, root_id: str, min_window_width: int, min_window_height: int, device_scale: float = 1.0) -> None:
         self.driver.get(file_url(html_path))
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
@@ -179,12 +179,12 @@ class Chrome:
         viewport_height = max(int(size.get("height", 0)), min_window_height, 1)
         self.driver.execute_cdp_cmd(
             "Emulation.setDeviceMetricsOverride",
-            {"width": viewport_width, "height": viewport_height, "deviceScaleFactor": 1, "mobile": False},
+            {"width": viewport_width, "height": viewport_height, "deviceScaleFactor": device_scale, "mobile": False},
         )
         time.sleep(0.3)
         self.driver.find_element(By.ID, root_id).screenshot(output_path)
 
-    async def screenshot_html(self, source: str, output_path: str, root_id: str = "card-root", min_window_width: int = 0, min_window_height: int = 0) -> None:
+    async def screenshot_html(self, source: str, output_path: str, root_id: str = "card-root", min_window_width: int = 0, min_window_height: int = 0, device_scale: float = 1.0) -> None:
         if not self.driver: raise RuntimeError("Chrome instance not initialized")
 
         is_html_string = source.strip().startswith("<") or "<html" in source.lower()
@@ -197,7 +197,7 @@ class Chrome:
             html_path, temp_file = source, None
 
         try:
-            await self.call(self.render_html, html_path, output_path, root_id, min_window_width, min_window_height)
+            await self.call(self.render_html, html_path, output_path, root_id, min_window_width, min_window_height, device_scale)
         finally:
             if temp_file and os.path.exists(temp_file):
                 try: os.remove(temp_file)
@@ -234,5 +234,6 @@ class Chrome:
                 source, output_path,
                 root_id=kwargs.get("root_id", "card-root"),
                 min_window_width=kwargs.get("min_window_width", 0),
-                min_window_height=kwargs.get("min_window_height", 0)
+                min_window_height=kwargs.get("min_window_height", 0),
+                device_scale=kwargs.get("device_scale", 1.0)
             )

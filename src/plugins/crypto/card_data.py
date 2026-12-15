@@ -63,8 +63,11 @@ def close_card_data(context: dict[str, Any], remaining: float, symbol_meta: dict
         direction = "LONG" if context.get("side") == "SELL" else "SHORT"
     amount = to_float(context.get("close_qty"))
     average = to_float(context.get("close_notional")) / amount if amount > 0 else 0.0
-    pnl = to_float(context.get("close_pnl"))
+    gross_pnl = to_float(context.get("close_pnl"))
+    entry_commission = to_float(context.get("entry_commission"))
     commission = to_float(context.get("close_commission"))
+    fee = entry_commission + commission
+    pnl = gross_pnl - fee
     commission_asset = str(context.get("close_asset") or "USDT")
     meta = symbol_meta or {}
     leverage = to_int(context.get("leverage")) or to_int(meta.get("leverage"))
@@ -90,7 +93,7 @@ def close_card_data(context: dict[str, Any], remaining: float, symbol_meta: dict
         "PNL": bm.format_usdt(pnl, signed=True),
         "PNL_CLASS": tone(pnl),
         "PNL_CN": "盈利" if pnl > 0 else ("亏损" if pnl < 0 else "持平"),
-        "ROI": f"{pnl / margin * 100:+.2f}%" if margin > 0 else "--",
+        "ROI": f"{'+' if pnl >= 0 else '-'}{math.floor(abs(pnl / margin * 100) * 100) / 100:.2f}%" if margin > 0 else "--",
         "ROI_CLASS": tone(pnl),
         "QTY": qty(amount, symbol),
         "ENTRY": price(entry, symbol) if entry > 0 else "--",
@@ -99,7 +102,7 @@ def close_card_data(context: dict[str, Any], remaining: float, symbol_meta: dict
         "CLOSE_TIME": format_ms(closed_at),
         "TIME": format_ms(closed_at),
         "HOLDING": duration_text(opened_at, closed_at),
-        "FEE": f"{bm.format_usdt(commission)} {commission_asset}" if commission > 0 else "--",
+        "FEE": f"{bm.format_usdt(fee)} {commission_asset}" if fee > 0 else "--",
         "NOTIONAL": bm.format_usdt(entry * amount) if entry > 0 else "--",
         "DETAIL": f"成交 {qty(amount, symbol)} {base_asset(symbol)} @ {price(average, symbol)}",
     }

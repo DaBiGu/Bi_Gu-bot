@@ -364,12 +364,19 @@ class BinanceLiveSync:
             logger.warning(f"重连后对齐持仓失败：{exc}")
             return
         snapshot = {}
+        previous = self.positions
         for row in rows:
             amount = to_float(row.get("positionAmt"))
             if abs(amount) < 1e-12: continue
             symbol = str(row.get("symbol") or "")
             self.symbol_meta[symbol] = {"leverage": to_int(row.get("leverage")), "margin_type": str(row.get("marginType") or "")}
-            snapshot[self.pos_key(symbol, str(row.get("positionSide") or "BOTH"))] = self.position_from_risk(row)
+            key = self.pos_key(symbol, str(row.get("positionSide") or "BOTH"))
+            position = self.position_from_risk(row)
+            old = previous.get(key) or {}
+            if old.get("side") == position.get("side"):
+                for field in ("opened_at", "entry_commission", "entry_order_id", "entry_asset", "open_info_checked"):
+                    if field in old: position[field] = old[field]
+            snapshot[key] = position
         with self.lock:
             old = {key: round(item.get("amount", 0), 10) for key, item in self.positions.items() if item.get("amount", 0) > 0}
             new = {key: round(item.get("amount", 0), 10) for key, item in snapshot.items()}
@@ -469,6 +476,7 @@ class BinanceLiveSync:
                     "leverage": to_int(meta.get("leverage")),
                     "margin_type": str(meta.get("margin_type") or ""),
                     "open_notified": False,
+                    "open_info_checked": False,
                     "close_qty": 0.0,
                     "close_notional": 0.0,
                     "close_pnl": 0.0,
@@ -497,6 +505,9 @@ class BinanceLiveSync:
             before_entry = to_float(position.get("entry_price"))
             if not context["entry_price"]: context["entry_price"] = before_entry
             if not context["entry_time"]: context["entry_time"] = to_int(position.get("opened_at"))
+            if not context["entry_commission"]:
+                context["entry_commission"] = to_float(position.get("entry_commission"))
+                context["entry_asset"] = str(position.get("entry_asset") or context["entry_asset"])
             if not context["leverage"]: context["leverage"] = to_int(position.get("leverage"))
             if not context["margin_type"]: context["margin_type"] = str(position.get("margin_type") or "")
             close_qty = open_qty = 0.0
@@ -527,6 +538,13 @@ class BinanceLiveSync:
             context["last_update"] = to_int(event.get("T")) or to_int(order.get("T"))
             final_status = status in ("FILLED", "CANCELED", "EXPIRED", "EXPIRED_IN_MATCH")
             if close_qty > 1e-12:
+                if (not context["entry_time"] or context["entry_commission"] <= 0) and not context["open_info_checked"]:
+                    context["open_info_checked"] = True
+                    opened_at, opened_commission, _, opened_asset = self.find_open_info(symbol, position_side, close_direction, exclude_order=order_id)
+                    if not context["entry_time"]: context["entry_time"] = opened_at
+                    if context["entry_commission"] <= 0 and opened_commission > 0:
+                        context["entry_commission"] = opened_commission
+                        context["entry_asset"] = opened_asset
                 close_price = last_price
                 commission = abs(to_float(order.get("n")))
                 commission_asset = str(order.get("N") or "USDT")
@@ -559,7 +577,7 @@ class BinanceLiveSync:
                 context["entry_price"] = context["entry_notional"] / context["entry_qty"]
                 context["entry_commission"] += abs(to_float(order.get("n")))
                 context["entry_asset"] = str(order.get("N") or "USDT")
-                self.open_position(position_key, symbol, position_side, open_direction, open_qty, open_price, context["last_update"])
+                self.open_position(position_key, symbol, position_side, open_direction, open_qty, open_price, context["last_update"], abs(to_float(order.get("n"))), str(order.get("N") or "USDT"), order_id)
                 opened_position = self.positions.get(position_key)
                 if opened_position is not None:
                     if context["leverage"] > 0:
@@ -594,7 +612,20 @@ class BinanceLiveSync:
                 if current is not None and to_int(current.get("updated_ts")) > event_ts: continue
                 amount = to_float(item.get("pa"))
                 side = position_side if position_side in ("LONG", "SHORT") else ("LONG" if amount > 0 else "SHORT")
+                prev = current or {}
+                same_side = prev.get("side") == side
+                keep = {
+                    "opened_at": to_int(prev.get("opened_at")) if same_side else 0,
+                    "entry_commission": to_float(prev.get("entry_commission")) if same_side else 0.0,
+                    "entry_order_id": prev.get("entry_order_id") if same_side else None,
+                    "entry_asset": str(prev.get("entry_asset") or "USDT") if same_side else "USDT",
+                    "open_info_checked": bool(prev.get("open_info_checked")) if same_side else False,
+                    "liq_price": to_float(prev.get("liq_price")),
+                    "margin": to_float(prev.get("margin")),
+                    "maint_margin": to_float(prev.get("maint_margin")),
+                }
                 if abs(amount) < 1e-12:
+                    keep.update({"opened_at": 0, "entry_commission": 0.0, "entry_order_id": None, "entry_asset": "USDT", "open_info_checked": False})
                     self.positions[key] = {
                         "symbol": symbol,
                         "amount": 0.0,
@@ -606,6 +637,7 @@ class BinanceLiveSync:
                         "leverage": to_int((current or {}).get("leverage")),
                         "margin_type": str(item.get("mt") or (current or {}).get("margin_type") or ""),
                         "updated_ts": event_ts,
+                        **keep,
                     }
                 else:
                     signed = amount if side == "LONG" else -amount
@@ -620,6 +652,7 @@ class BinanceLiveSync:
                         "leverage": to_int((current or {}).get("leverage")),
                         "margin_type": str(item.get("mt") or (current or {}).get("margin_type") or ""),
                         "updated_ts": event_ts,
+                        **keep,
                     }
 
     def on_account_config(self, event: dict[str, Any]) -> None:
@@ -632,10 +665,18 @@ class BinanceLiveSync:
             for key, position in self.positions.items():
                 if position.get("symbol") == symbol: position["leverage"] = leverage
 
-    def open_position(self, key: str, symbol: str, position_side: str, direction: str, qty: float, price: float, updated_ts: int) -> None:
+    def open_position(self, key: str, symbol: str, position_side: str, direction: str, qty: float, price: float, updated_ts: int, commission: float = 0.0, commission_asset: str = "USDT", order_id: Any = None) -> None:
         position = self.positions.get(key) or {}
         current = dict(position) if position else {}
         before = to_float(current.get("amount"))
+        if before <= 0:
+            current["entry_commission"] = 0.0
+            current["entry_asset"] = commission_asset
+            current["entry_order_id"] = order_id
+            current["open_info_checked"] = False
+        current["entry_commission"] = to_float(current.get("entry_commission")) + max(0.0, commission)
+        current["entry_asset"] = str(current.get("entry_asset") or commission_asset)
+        if order_id is not None and not current.get("entry_order_id"): current["entry_order_id"] = order_id
         before_entry = to_float(current.get("entry_price")) if before > 0 else 0.0
         total_qty = before + qty
         entry = (before * before_entry + qty * price) / total_qty if total_qty > 0 else price
@@ -660,6 +701,10 @@ class BinanceLiveSync:
             current["unrealized"] = 0.0
             current["liq_price"] = 0.0
             current["opened_at"] = 0
+            current["entry_commission"] = 0.0
+            current["entry_order_id"] = None
+            current["entry_asset"] = "USDT"
+            current["open_info_checked"] = False
         if position_side in ("LONG", "SHORT"):
             current["signed_amount"] = after if direction == "LONG" else -after
         else:
@@ -717,7 +762,13 @@ class BinanceLiveSync:
         context["entry_commission"] = commission
         context["entry_asset"] = asset
         missing = max(0.0, qty - previous_qty)
-        if missing > 1e-12: self.open_position(position_key, symbol, position_side, direction, missing, notional / qty, updated_ts)
+        if missing > 1e-12:
+            self.open_position(position_key, symbol, position_side, direction, missing, notional / qty, updated_ts)
+            current = self.positions.get(position_key)
+            if current is not None:
+                if previous_qty <= 1e-12: current["entry_commission"] = to_float(current.get("entry_commission")) + commission
+                current["entry_asset"] = asset
+                current["entry_order_id"] = order_id
 
     def position_remaining(self, symbol: str, position_side: str) -> float:
         position = self.positions.get(self.pos_key(symbol, position_side)) or {}
@@ -735,12 +786,62 @@ class BinanceLiveSync:
             key = self.pos_key(symbol, side)
             old = self.positions.get(key) or {}
             position = self.position_from_risk(row)
-            if old.get("side") == position.get("side") and to_int(old.get("opened_at")):
-                position["opened_at"] = to_int(old.get("opened_at"))
+            if old.get("side") == position.get("side"):
+                for field in ("opened_at", "entry_commission", "entry_order_id", "entry_asset", "open_info_checked"):
+                    if field in old: position[field] = old[field]
+                if (not position.get("opened_at") or to_float(position.get("entry_commission")) <= 0) and not position.get("open_info_checked"):
+                    position["open_info_checked"] = True
+                    opened_at, opened_commission, opened_order, opened_asset = self.find_open_info(symbol, side, position.get("side") or "")
+                    if not position.get("opened_at"): position["opened_at"] = opened_at
+                    if to_float(position.get("entry_commission")) <= 0 and opened_commission > 0:
+                        position["entry_commission"] = opened_commission
+                        position["entry_order_id"] = opened_order
+                        position["entry_asset"] = opened_asset
             self.positions[key] = position
             if position.get("leverage"): meta["leverage"] = position["leverage"]
             if position.get("margin_type"): meta["margin_type"] = position["margin_type"]
         return meta
+
+    def find_open_info(self, symbol: str, position_side: str, side: str, exclude_order: Any = None) -> tuple[int, float, Any, str]:
+        if side not in ("LONG", "SHORT"): return 0, 0.0, None, "USDT"
+        try:
+            end = int(time.time() * 1000)
+            trades = bm.get_account_trades(symbol, start_time=end - 7 * 86400 * 1000, end_time=end, limit=1000)
+        except Exception as exc:
+            logger.warning(f"实盘同步：读取成交记录重建开仓信息失败：{exc}")
+            return 0, 0.0, None, "USDT"
+        side_key = str(position_side or "BOTH").upper()
+        if side_key in ("LONG", "SHORT"): trades = [item for item in trades if str(item.get("positionSide") or "BOTH").upper() == side_key]
+        if exclude_order is not None: trades = [item for item in trades if str(item.get("orderId") if item.get("orderId") is not None else "") != str(exclude_order)]
+        trades = sorted((item for item in trades if to_int(item.get("time"))), key=lambda item: to_int(item.get("time")))
+        signed = 0.0
+        opened_at = 0
+        opened_commission = 0.0
+        opened_order = None
+        opened_asset = "USDT"
+        target = 1 if side == "LONG" else -1
+        for fill in trades:
+            qty = abs(to_float(fill.get("qty")))
+            if qty <= 0: continue
+            fill_side = str(fill.get("side") or "").upper()
+            if side_key in ("LONG", "SHORT"):
+                delta = qty if ((side_key == "LONG" and fill_side == "BUY") or (side_key == "SHORT" and fill_side == "SELL")) else -qty
+            else: delta = qty if fill_side == "BUY" else -qty
+            before = signed
+            signed += delta
+            started = (before <= 0 < signed) if target > 0 else (before >= 0 > signed)
+            if started:
+                opened_at = to_int(fill.get("time"))
+                opened_order = fill.get("orderId")
+                opened_asset = str(fill.get("commissionAsset") or "USDT")
+                opened_commission = abs(to_float(fill.get("commission")))
+            elif (signed <= 0) if target > 0 else (signed >= 0):
+                opened_at = 0
+                opened_commission = 0.0
+                opened_order = None
+            elif signed * target > 0 and (abs(signed) > abs(before)):
+                opened_commission += abs(to_float(fill.get("commission")))
+        return opened_at, opened_commission, opened_order, opened_asset
 
     def refresh_symbol_meta(self, symbol: str) -> dict[str, Any]:
         meta = self.symbol_meta.setdefault(symbol, {})
@@ -825,8 +926,9 @@ class BinanceLiveSync:
         direction = "多" if close_direction == "LONG" else "空"
         qty = to_float(context.get("close_qty"))
         avg_price = to_float(context.get("close_notional")) / qty if qty > 0 else 0.0
-        pnl = to_float(context.get("close_pnl"))
-        commission = to_float(context.get("close_commission"))
+        gross_pnl = to_float(context.get("close_pnl"))
+        commission = to_float(context.get("entry_commission")) + to_float(context.get("close_commission"))
+        pnl = gross_pnl - commission
         commission_asset = str(context.get("close_asset") or "USDT")
         order_type = ORDER_TYPE_CN.get(context.get("order_type"), context.get("order_type") or "-")
         if context.get("order_type") == "LIQUIDATION": order_type = "强平"
@@ -837,7 +939,6 @@ class BinanceLiveSync:
         ]
         if commission > 0:
             lines.append(f"手续费 -{bm.format_usdt(commission)} {commission_asset}")
-            if commission_asset == "USDT": lines.append(f"净盈亏 {bm.format_usdt(pnl - commission, signed=True)} USDT")
         lines.append(f"剩余持仓 {fmt_qty(remaining, symbol)} | 类型 {order_type}")
         if final_status and final_status not in ("FILLED", "PARTIALLY_FILLED"): lines.append(f"（订单 {final_status}，仅统计已成交部分）")
         lines.append(f"时间 {format_ms(context.get('last_update'))}")

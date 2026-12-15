@@ -129,8 +129,10 @@ def position_row_html(item: dict[str, Any]) -> str:
 
 def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> dict[str, Any]:
     items: list[dict[str, Any]] = []
-    try: brackets = bm.get_leverage_brackets()
-    except Exception: brackets = {}
+    account_maint = to_float(account.get("totalMaintMargin"))
+    account_balance = to_float(account.get("totalMarginBalance"))
+    account_ratio = f"{account_maint / account_balance * 100:.2f}%" if account_maint > 0 and account_balance > 0 else "--"
+    brackets = None
     for row in rows:
         amount = abs(to_float(row.get("positionAmt")))
         if amount <= 0:
@@ -144,12 +146,20 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
         margin = notional / leverage if leverage > 0 else 0.0
         pnl = to_float(row.get("unRealizedProfit"))
         liq = to_float(row.get("liquidationPrice"))
-        maintenance = to_float(row.get("maintenanceMargin") or row.get("maintMargin"))
-        if maintenance <= 0 and notional > 0:
-            for bracket in brackets.get(symbol, []):
-                if to_float(bracket.get("notionalFloor")) <= notional <= to_float(bracket.get("notionalCap")):
-                    maintenance = notional * to_float(bracket.get("maintMarginRatio"))
-                    break
+        margin_type = str(row.get("marginType") or "").lower()
+        margin_ratio = account_ratio
+        if margin_type == "isolated":
+            if brackets is None:
+                try: brackets = bm.get_leverage_brackets()
+                except Exception: brackets = {}
+            maintenance = to_float(row.get("maintenanceMargin") or row.get("maintMargin"))
+            if maintenance <= 0 and notional > 0:
+                for bracket in brackets.get(symbol, []):
+                    if to_float(bracket.get("notionalFloor")) <= notional <= to_float(bracket.get("notionalCap")):
+                        maintenance = notional * to_float(bracket.get("maintMarginRatio"))
+                        break
+            isolated = to_float(row.get("isolatedWallet")) or margin
+            margin_ratio = f"{maintenance / isolated * 100:.2f}%" if maintenance > 0 and isolated > 0 else "--"
         items.append({
             "symbol": symbol,
             "base": base_asset(symbol),
@@ -165,7 +175,7 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
             "pnl_value": pnl,
             "pnl_class": tone(pnl),
             "roe": f"{pnl / margin * 100:+.2f}%" if margin > 0 else "--",
-            "margin_ratio": f"{maintenance / margin * 100:.2f}%" if maintenance > 0 and margin > 0 else "--",
+            "margin_ratio": margin_ratio,
         })
     items.sort(key=lambda item: abs(item["pnl_value"]), reverse=True)
     total_pnl = sum(to_float(row.get("unRealizedProfit")) for row in rows)
@@ -189,12 +199,14 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
 
 def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
     days = max(1, int(days))
-    tz = timezone(timedelta(hours=8))
+    tz = timezone.utc
+    local_tz = timezone(timedelta(hours=8))
     end_date = datetime.now(tz).date()
     start_date = end_date - timedelta(days=days - 1)
     start = datetime(start_date.year, start_date.month, start_date.day, tzinfo=tz)
     start_ms = int(start.timestamp() * 1000)
     end_ms = int(time.time() * 1000)
+    end_label = datetime.now(local_tz)
     daily = {start_date + timedelta(days=index): {"net": 0.0, "realized": 0.0, "commission": 0.0, "funding": 0.0} for index in range(days)}
     realized = commission = funding = other = 0.0
     wins = losses = 0
@@ -291,7 +303,7 @@ def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
         "BEST_CLASS": tone(best_bucket["net"]),
         "BEST_DAY": f"{best_day:%m-%d}",
         "CHART_CLASS": "single" if days == 1 else ("many" if days > 10 else ""),
-        "CHART_NOTE": "UTC+8 · 自然日 · 黄线=累计",
+        "CHART_NOTE": "UTC+8 08:00 切日 · 黄线=累计",
         "DAILY_TITLE": "每日明细" if days <= 10 else "区间概览",
         "DAILY_DETAIL_HTML": detail,
         "ZERO_PCT": f"{zero:.2f}",
@@ -305,5 +317,5 @@ def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
         "WIN_RATE": f"{wins / total_trades * 100:.0f}%" if total_trades else "--",
         "RECORDS": len(records),
         "OTHER_NOTE": f"其他流水 {bm.format_usdt(other, signed=True)} USDT 未计入净收益" if abs(other) > 1e-9 else "仅统计已实现盈亏、手续费与资金费",
-        "RANGE": f"{start_date:%Y-%m-%d} → {end_date:%Y-%m-%d}",
+        "RANGE": f"{start_date:%Y-%m-%d} 08:00 → {end_label:%Y-%m-%d %H:%M}",
     }

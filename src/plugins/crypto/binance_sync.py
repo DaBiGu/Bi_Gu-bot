@@ -1,5 +1,6 @@
 from __future__ import annotations
 import asyncio, json, os, threading, time
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from nonebot.log import logger
 from utils.utils import get_IO_path
@@ -143,8 +144,10 @@ class BinanceLiveSync:
 
     def pnl_text(self, days: int = 1) -> str:
         days = max(1, min(int(days), 30))
+        now = datetime.now(timezone.utc)
+        start_at = datetime(now.year, now.month, now.day, tzinfo=timezone.utc) - timedelta(days=days - 1)
         now_ms = int(time.time() * 1000)
-        start_ms = now_ms - days * 86400 * 1000
+        start_ms = int(start_at.timestamp() * 1000)
         try: records = self.collect_income(start_ms, now_ms)
         except bm.BinanceError as exc: return f"盈亏统计失败：{exc}"
         except Exception as exc: return f"盈亏统计失败：{type(exc).__name__}"
@@ -168,7 +171,7 @@ class BinanceLiveSync:
                 bucket["NET"] += value
             else: bucket["OTHER"] += value
             if income_type == "REALIZED_PNL": realized_count += 1
-        lines = [f"Binance 永续盈亏统计（最近 {days} 天，UTC+8）"]
+        lines = [f"Binance 永续盈亏统计（最近 {days} 天，UTC+8 每日 08:00 切日）"]
         for asset, bucket in sorted(totals.items()):
             lines.append(f"—— {asset} ——")
             lines.append(f"已实现盈亏  {bm.format_usdt(bucket['REALIZED_PNL'], signed=True)}")
@@ -763,8 +766,10 @@ class BinanceLiveSync:
 
     def pnl_card_data(self, days: int = 7) -> dict[str, Any]:
         days = max(1, min(int(days), 30))
+        now = datetime.now(timezone.utc)
+        start_at = datetime(now.year, now.month, now.day, tzinfo=timezone.utc) - timedelta(days=days - 1)
         end = int(time.time() * 1000)
-        start = end - days * 86_400_000
+        start = int(start_at.timestamp() * 1000)
         return tc.pnl_card_data(self.collect_income(start, end), days)
 
     def emit_trade(self, kind: str, data: dict[str, Any], fallback: str) -> None:

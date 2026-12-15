@@ -236,18 +236,20 @@ def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
     for value in values:
         running += value
         cumulative.append(running)
-    scale_values = values + cumulative
-    high, low = max([0.0] + scale_values), min([0.0] + scale_values)
-    span = max(high - low, 1.0)
-    def bottom(value: float) -> float: return (value - low) / span * 100
-    zero = max(0.0, min(100.0, bottom(0)))
-    tick_values = axis_ticks(low, high)
-    y_axis = "".join(f'<span style="bottom:{bottom(value):.2f}%">{axis_label(value)}</span>' for value in tick_values)
+    bar_high, bar_low = max([0.0] + values), min([0.0] + values)
+    bar_span = max(bar_high - bar_low, 1.0)
+    def bar_bottom(value: float) -> float: return (value - bar_low) / bar_span * 100
+    bar_zero = max(0.0, min(100.0, bar_bottom(0)))
+    y_axis = "".join(f'<span style="bottom:{bar_bottom(value):.2f}%">{axis_label(value)}</span>' for value in axis_ticks(bar_low, bar_high))
+    line_high, line_low = max([0.0] + cumulative), min([0.0] + cumulative)
+    line_span = max(line_high - line_low, 1.0)
+    def line_bottom(value: float) -> float: return (value - line_low) / line_span * 100
+    line_y_axis = "".join(f'<span style="bottom:{line_bottom(value):.2f}%">{axis_label(value)}</span>' for value in axis_ticks(line_low, line_high))
     line_points = []
     for index, value in enumerate(cumulative):
         x = (index + 0.5) / days * 100
-        line_points.append(f"{x:.2f},{100 - bottom(value):.2f}")
-    line_start = f"0,{100 - bottom(0):.2f}"
+        line_points.append(f"{x:.2f},{100 - line_bottom(value):.2f}")
+    line_start = f"0,{100 - line_bottom(0):.2f}"
     line_path = f"M {line_start} L " + " L ".join(line_points)
     best_day, best_bucket = max(daily.items(), key=lambda pair: pair[1]["net"])
     average = net / days
@@ -257,11 +259,11 @@ def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
     label_step = max(1, (days + 9) // 10)
     for index, (day, bucket) in enumerate(daily.items()):
         value = bucket["net"]
-        bar_bottom = bottom(value)
+        bar_y = bar_bottom(value)
         if value >= 0:
-            style = f"bottom:{zero:.2f}%;height:{max(bar_bottom - zero, 0):.2f}%;"
+            style = f"bottom:{bar_zero:.2f}%;height:{max(bar_y - bar_zero, 0):.2f}%;"
         else:
-            style = f"top:{100 - zero:.2f}%;height:{max(zero - bar_bottom, 0):.2f}%;"
+            style = f"top:{100 - bar_zero:.2f}%;height:{max(bar_zero - bar_y, 0):.2f}%;"
         label = f"{day:%m-%d}" if index % label_step == 0 or index == days - 1 else ""
         bars.append(f'<div class="bar-col"><div class="bar-area"><i class="bar {tone(value)}" style="{style}"></i></div></div>')
         labels.append(f'<div class="chart-label">{label}</div>')
@@ -303,11 +305,12 @@ def pnl_card_data(records: list[dict[str, Any]], days: int) -> dict[str, Any]:
         "BEST_CLASS": tone(best_bucket["net"]),
         "BEST_DAY": f"{best_day:%m-%d}",
         "CHART_CLASS": "single" if days == 1 else ("many" if days > 10 else ""),
-        "CHART_NOTE": "UTC+8 08:00 切日 · 黄线=累计",
+        "CHART_NOTE": "UTC+8 08:00 切日 · 左轴=每日 · 右轴=累计",
         "DAILY_TITLE": "每日明细" if days <= 10 else "区间概览",
         "DAILY_DETAIL_HTML": detail,
-        "ZERO_PCT": f"{zero:.2f}",
+        "ZERO_PCT": f"{bar_zero:.2f}",
         "Y_AXIS_HTML": y_axis,
+        "LINE_Y_AXIS_HTML": line_y_axis,
         "DAILY_BARS_HTML": "".join(bars),
         "DAILY_LABELS_HTML": "".join(labels),
         "LINE_PATH": line_path,

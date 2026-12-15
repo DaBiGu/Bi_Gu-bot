@@ -720,11 +720,44 @@ class BinanceLiveSync:
         position = self.positions.get(self.pos_key(symbol, position_side)) or {}
         return to_float(position.get("amount"))
 
-    def open_card_data(self, context: dict[str, Any], qty: float, price: float) -> dict[str, Any]: 
+    def refresh_position(self, symbol: str) -> dict[str, Any]:
+        meta = self.symbol_meta.setdefault(symbol, {})
+        try: rows = bm.get_position_risk()
+        except Exception as exc:
+            logger.warning(f"实盘同步：读取持仓杠杆失败：{exc}")
+            return meta
+        for row in rows:
+            if str(row.get("symbol") or "") != symbol: continue
+            side = str(row.get("positionSide") or "BOTH").upper()
+            key = self.pos_key(symbol, side)
+            old = self.positions.get(key) or {}
+            position = self.position_from_risk(row)
+            if old.get("side") == position.get("side") and to_int(old.get("opened_at")):
+                position["opened_at"] = to_int(old.get("opened_at"))
+            self.positions[key] = position
+            if position.get("leverage"): meta["leverage"] = position["leverage"]
+            if position.get("margin_type"): meta["margin_type"] = position["margin_type"]
+        return meta
+
+    def refresh_symbol_meta(self, symbol: str) -> dict[str, Any]:
+        meta = self.symbol_meta.setdefault(symbol, {})
+        if to_int(meta.get("leverage")) > 0 and meta.get("margin_type"): return meta
+        return self.refresh_position(symbol)
+
+    def open_card_data(self, context: dict[str, Any], qty: float, price: float) -> dict[str, Any]:
+        symbol = str(context.get("symbol") or "")
+        meta = self.refresh_position(symbol)
+        if not to_int(context.get("leverage")): context["leverage"] = to_int(meta.get("leverage"))
+        if not context.get("margin_type"): context["margin_type"] = str(meta.get("margin_type") or "")
+        key = self.pos_key(symbol, str(context.get("position_side") or "BOTH"))
+        after = to_float((self.positions.get(key) or {}).get("amount"))
+        if after > 0: context["open_action"] = "加" if after > to_float(context.get("entry_qty")) + 1e-9 else "开"
         return tc.open_card_data(context, qty, price)
 
-    def close_card_data(self, context: dict[str, Any], remaining: float, final_status: str = "") -> dict[str, Any]: 
-        return tc.close_card_data(context, remaining, self.symbol_meta.get(str(context.get("symbol") or "")))
+    def close_card_data(self, context: dict[str, Any], remaining: float, final_status: str = "") -> dict[str, Any]:
+        symbol = str(context.get("symbol") or "")
+        if not to_int(context.get("leverage")) or not context.get("margin_type"): self.refresh_symbol_meta(symbol)
+        return tc.close_card_data(context, remaining, self.symbol_meta.get(symbol))
 
     def positions_card_data(self) -> dict[str, Any]: return tc.positions_card_data(bm.get_position_risk(), bm.get_account())
 

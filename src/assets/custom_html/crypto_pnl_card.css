@@ -1,7 +1,8 @@
 .root.pnl {
   width: 980px;
-  padding: 38px 40px 26px;
+  padding: 40px 40px 30px;
 }
+.pnl .eyebrow { font-size: 18px; }
 .pnl-head {
   display: flex;
   align-items: flex-start;
@@ -12,99 +13,100 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 9px;
-  font-size: 36px;
+  margin-top: 10px;
+  font-size: 48px;
   font-weight: 700;
   line-height: 1.2;
 }
 .period {
-  padding: 6px 12px;
+  padding: 7px 14px;
   border: 1px solid var(--line);
   border-radius: 24px;
   color: var(--muted);
   font-family: "CryptoCardSans", sans-serif;
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 500;
 }
 .pnl-sub {
-  margin-top: 9px;
+  margin-top: 10px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 20px;
 }
 .pnl-net { text-align: right; }
 .pnl-net .big {
-  margin-top: 6px;
+  margin-top: 8px;
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 50px;
+  font-size: 68px;
   font-weight: 500;
   line-height: 1.1;
 }
 .pnl-net .sub {
-  margin-top: 5px;
+  margin-top: 7px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 18px;
 }
+.pnl .label { font-size: 20px; }
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
-  margin-top: 24px;
+  margin-top: 28px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--line);
 }
 .stats > div {
-  padding: 17px 20px;
+  padding: 22px 24px;
   background: var(--panel);
 }
 .stats span {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 20px;
 }
 .stats b {
   display: block;
-  margin-top: 7px;
+  margin-top: 9px;
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 24px;
+  font-size: 34px;
   font-weight: 500;
 }
 .section { margin-top: 22px; }
 .section-title {
   color: #c9d0d9;
-  font-size: 16px;
+  font-size: 24px;
   font-weight: 500;
 }
 .composition {
-  margin-top: 11px;
-  padding: 6px 18px;
+  margin-top: 14px;
+  padding: 8px 20px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
 }
 .bar-row {
   display: grid;
-  grid-template-columns: 108px 1fr 110px;
+  grid-template-columns: 150px 1fr 150px;
   align-items: center;
-  gap: 14px;
-  padding: 12px 0;
+  gap: 16px;
+  padding: 16px 0;
 }
 .bar-row + .bar-row {
   border-top: 1px solid rgba(50, 56, 65, 0.6);
 }
 .bar-row span {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 20px;
 }
 .bar-row b {
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 17px;
+  font-size: 24px;
   font-weight: 500;
   text-align: right;
 }
 .track {
-  height: 10px;
+  height: 12px;
   overflow: hidden;
   border-radius: 5px;
   background: #323841;
@@ -120,25 +122,25 @@
 .bottom {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
-  gap: 14px;
-  margin-top: 22px;
+  gap: 16px;
+  margin-top: 26px;
 }
 .contrib {
-  padding: 18px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
 }
 .contrib-title {
   color: #c9d0d9;
-  font-size: 15px;
+  font-size: 22px;
 }
 .sym-row {
   display: grid;
-  grid-template-columns: 126px 1fr 94px;
+  grid-template-columns: 170px 1fr 120px;
   align-items: center;
-  gap: 12px;
-  padding: 9px 0;
+  gap: 14px;
+  padding: 12px 0;
 }
 .sym-row + .sym-row {
   border-top: 1px solid rgba(50, 56, 65, 0.58);
@@ -147,13 +149,13 @@
   overflow: hidden;
   color: var(--text);
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .sym-track {
-  height: 7px;
+  height: 9px;
   overflow: hidden;
   border-radius: 4px;
   background: #323841;
@@ -167,69 +169,71 @@
 .sym-track i.down { background: var(--down); }
 .sym-row b {
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 14px;
+  font-size: 20px;
   font-weight: 500;
   text-align: right;
 }
 .quality {
   display: flex;
   flex-direction: column;
-  padding: 18px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
 }
 .quality-title {
   color: #c9d0d9;
-  font-size: 15px;
+  font-size: 22px;
 }
 .quality-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
-  margin-top: 12px;
+  gap: 16px;
+  margin-top: 16px;
 }
 .quality-grid span {
   display: block;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 18px;
 }
 .quality-grid b {
   display: block;
-  margin-top: 5px;
+  margin-top: 7px;
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 21px;
+  font-size: 30px;
   font-weight: 500;
 }
 .quality-foot {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
-  gap: 10px;
+  gap: 12px;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 18px;
   border-top: 1px solid rgba(50, 56, 65, 0.58);
 }
 .quality-foot span {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 17px;
 }
 .quality-foot b {
   display: block;
-  margin-top: 5px;
+  margin-top: 7px;
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
+  white-space: nowrap;
 }
 .note {
-  margin-top: 14px;
+  margin-top: 18px;
   color: var(--faint);
-  font-size: 13px;
+  font-size: 17px;
 }
 .pnl .foot {
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+  font-size: 16px;
 }
 .chart-section { margin-top: 24px; }
 .section-head {
@@ -240,12 +244,12 @@
 }
 .chart-note {
   color: var(--faint);
-  font-size: 13px;
+  font-size: 18px;
 }
 .chart {
   display: flex;
   flex-direction: column;
-  height: 250px;
+  height: 270px;
   margin-top: 14px;
 }
 .chart.single { height: 190px; }
@@ -258,7 +262,7 @@
 .chart-yaxis {
   position: relative;
   flex: none;
-  width: 58px;
+  width: 64px;
   overflow: visible;
 }
 .chart-yaxis span {
@@ -266,7 +270,7 @@
   right: 8px;
   color: var(--faint);
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 11px;
+  font-size: 16px;
   line-height: 1;
   white-space: nowrap;
   transform: translateY(50%);
@@ -309,9 +313,9 @@
   display: flex;
   flex: none;
   align-items: flex-start;
-  height: 28px;
-  margin-left: 58px;
-  margin-right: 58px;
+  height: 36px;
+  margin-left: 64px;
+  margin-right: 64px;
   padding: 0 10px;
   gap: 12px;
 }
@@ -322,11 +326,11 @@
   padding-top: 8px;
   color: var(--muted);
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 13px;
+  font-size: 18px;
   text-align: center;
   white-space: nowrap;
 }
-.chart-labels.many .chart-label { font-size: 10px; letter-spacing: -0.2px; }
+.chart-labels.many .chart-label { font-size: 13px; letter-spacing: -0.2px; }
 .bar-col {
   flex: 1;
   display: flex;
@@ -359,7 +363,7 @@
 .chart-line path {
   fill: none;
   stroke: var(--gold);
-  stroke-width: 2.2;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -368,41 +372,41 @@
   align-items: stretch;
 }
 .daily-detail {
-  padding: 18px;
+  padding: 22px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel);
 }
 .daily-title {
   color: #c9d0d9;
-  font-size: 15px;
+  font-size: 22px;
 }
 .daily-table { margin-top: 8px; }
 .daily-row {
   display: grid;
-  grid-template-columns: 66px 1fr 0.92fr 0.8fr 0.8fr;
+  grid-template-columns: 86px 1fr 0.92fr 0.8fr 0.8fr;
   align-items: center;
-  gap: 8px;
-  padding: 7px 0;
+  gap: 10px;
+  padding: 10px 0;
   border-top: 1px solid rgba(50, 56, 65, 0.58);
   color: var(--muted);
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 13px;
+  font-size: 18px;
 }
 .daily-row span:not(:first-child),
 .daily-row b { text-align: right; }
 .daily-row b {
   color: var(--text);
-  font-size: 14px;
+  font-size: 19px;
   font-weight: 500;
 }
 .daily-head {
   padding-top: 3px;
   border-top: 0;
   color: var(--faint);
-  font-size: 12px;
+  font-size: 16px;
 }
-.daily-head b { color: var(--faint); font-size: 12px; font-weight: 500; }
+.daily-head b { color: var(--faint); font-size: 16px; font-weight: 500; }
 .daily-summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -416,13 +420,13 @@
 .daily-summary span {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 16px;
 }
 .daily-summary b {
   display: block;
   margin-top: 5px;
   color: var(--text);
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 15px;
+  font-size: 21px;
   font-weight: 500;
 }

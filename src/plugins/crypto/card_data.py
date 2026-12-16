@@ -127,7 +127,8 @@ def position_row_html(item: dict[str, Any]) -> str:
         f'<div><span class="label">开仓价格 (USDT)</span><b>{item["entry"]}</b></div>'
         f'<div><span class="label">标记价格 (USDT)</span><b>{item["mark"]}</b></div>'
         f'<div><span class="label">强平价格 (USDT)</span><b>{item["liq"]}</b></div>'
-        f'</div></div>'
+        f'</div><div class="pc-realized"><span class="label">实现盈亏 (USDT)</span>'
+        f'<b>{item["realized"]}</b></div></div>'
     )
 
 def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> dict[str, Any]:
@@ -148,6 +149,7 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
         notional = abs(to_float(row.get("notional"))) or amount * mark
         margin = notional / leverage if leverage > 0 else 0.0
         pnl = to_float(row.get("unRealizedProfit"))
+        realized = to_float(row.get("realizedPnl"))
         liq = to_float(row.get("liquidationPrice"))
         margin_type = str(row.get("marginType") or "").lower()
         margin_ratio = account_ratio
@@ -179,6 +181,7 @@ def positions_card_data(rows: list[dict[str, Any]], account: dict[str, Any]) -> 
             "pnl_class": tone(pnl),
             "roe": f"{pnl / margin * 100:+.2f}%" if margin > 0 else "--",
             "margin_ratio": margin_ratio,
+            "realized": bm.format_usdt(realized, signed=True) if realized else "--",
         })
     items.sort(key=lambda item: abs(item["pnl_value"]), reverse=True)
     total_pnl = sum(to_float(row.get("unRealizedProfit")) for row in rows)

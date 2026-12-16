@@ -38,11 +38,11 @@
   --bg: #0b0e11;
   --card: #181a20;
   --panel: #1e2329;
-  --soft: #22262e;
-  --line: #2b3139;
-  --text: #eaecef;
-  --muted: #848e9c;
-  --faint: #5e6673;
+  --soft: #252a32;
+  --line: #323841;
+  --text: #f2f4f7;
+  --muted: #a1abb8;
+  --faint: #78828f;
   --up: #0ecb81;
   --down: #f6465d;
   --gold: #fcd535;
@@ -57,27 +57,23 @@ body {
   background: var(--bg);
   font-family: "BinanceNova", "CryptoCardSans", "CryptoCardEmoji", sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  overflow: hidden;
 }
 .root {
   color: var(--text);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
-.up {
-  color: var(--up);
-}
-.down {
-  color: var(--down);
-}
-.flat {
-  color: var(--text);
-}
+.up { color: var(--up); }
+.down { color: var(--down); }
+.flat { color: var(--text); }
 .label {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 15px;
   line-height: 1.4;
 }
 .side {
@@ -85,25 +81,18 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
   color: #fff;
   font-family: "CryptoCardSans", sans-serif;
-  font-size: 15px;
+  font-size: 19px;
   font-weight: 700;
   line-height: 1;
 }
-.side.long {
-  background: var(--up);
-}
-.side.short {
-  background: var(--down);
-}
-.side.gold {
-  color: #181a20;
-  background: var(--gold);
-}
+.side.long { background: var(--up); }
+.side.short { background: var(--down); }
+.side.gold { color: #181a20; background: var(--gold); }
 .symbol {
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
   font-weight: 700;
@@ -111,27 +100,27 @@ body {
 }
 .perp {
   flex: none;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: 5px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.45;
 }
 .mode {
-  padding: 5px 8px;
-  border-radius: 6px;
+  padding: 7px 11px;
+  border-radius: 8px;
   background: var(--soft);
-  color: #b7bdc6;
-  font-size: 11px;
+  color: #c9d0d9;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
 }
 .eyebrow {
   color: var(--gold);
   font-family: "BinanceNova", "CryptoCardSans", sans-serif;
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 2px;
 }
@@ -142,7 +131,7 @@ body {
 .foot {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   color: var(--faint);
-  font-size: 10px;
+  font-size: 13px;
 }

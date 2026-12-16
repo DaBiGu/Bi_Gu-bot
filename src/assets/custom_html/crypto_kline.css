@@ -1,0 +1,63 @@
+.root.kline {
+  width: 1240px;
+  padding: 30px 34px 22px;
+}
+.k-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.k-symbol {
+  color: var(--text);
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 50px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+.k-sub {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 22px;
+}
+.k-quote { text-align: right; }
+.k-last {
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1;
+}
+.k-change {
+  margin-top: 10px;
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 26px;
+  font-weight: 500;
+}
+.k-legend {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 22px;
+  color: var(--muted);
+  font-family: "BinanceNova", "CryptoCardSans", sans-serif;
+  font-size: 22px;
+}
+.k-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.k-legend i { width: 22px; height: 4px; border-radius: 2px; display: inline-block; }
+.k-chart {
+  margin-top: 12px;
+  padding: 10px 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #11151a;
+  overflow: hidden;
+}
+.k-chart svg { display: block; width: 100%; height: auto; }
+.k-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 16px;
+  color: var(--faint);
+  font-size: 17px;
+}

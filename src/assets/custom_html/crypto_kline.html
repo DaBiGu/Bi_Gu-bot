@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>{{TITLE}}</title>
+{{STYLE_BLOCK}}
+</head>
+<body>
+<div class="root kline" id="card-root">
+  <div class="k-head">
+    <div>
+      <div class="k-symbol">{{SYMBOL}}</div>
+      <div class="k-sub">{{SOURCE}} · 永续 · {{INTERVAL}} · UTC+8</div>
+    </div>
+    <div class="k-quote">
+      <div class="k-last {{TONE}}">{{LAST}}</div>
+      <div class="k-change {{TONE}}">区间 {{CHANGE}}（{{CHANGE_PCT}}）</div>
+    </div>
+  </div>
+  <div class="k-legend">{{LEGEND_HTML}}</div>
+  <div class="k-chart">{{SVG_HTML}}</div>
+  <div class="k-foot"><span>{{TITLE}}</span><span>{{COPYRIGHT}}</span></div>
+</div>
+</body>
+</html>

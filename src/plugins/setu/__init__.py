@@ -1,7 +1,9 @@
 from nonebot import get_plugin_config
+from nonebot import logger
 from nonebot.plugin import PluginMetadata
 from nonebot.adapters.onebot.v11 import GroupMessageEvent
 from nonebot.params import CommandArg
+import os
 
 from .config import Config
 from .get_setu import get_setu
@@ -35,11 +37,18 @@ async def setu_handle(event: GroupMessageEvent, args = CommandArg()):
     if _setu.check_base_plugin_functions(cmd_params:=args.extract_plain_text()): return
     if cmd_params == "search":
         source_url = None
-        for seg in event.reply.message:
-            if seg.type == "image":
-                source_url = seg.data.get("url")
-                break
-        if source_url: result = await search_setu(source_url)
+        if event.reply:
+            for seg in event.reply.message:
+                if seg.type == "image":
+                    source_url = seg.data.get("url")
+                    break
+        if not source_url: await setu.finish("请回复一张图片后再发送 /setu search")
+        try:
+            result = await search_setu(source_url, proxy=config.picimagesearch_proxy or os.getenv("PICIMAGESEARCH_PROXY", ""))
+        except Exception:
+            logger.exception("setu search failed")
+            await setu.finish("搜图失败，请稍后再试")
+        if not result: await setu.finish("没有找到搜索结果")
         result_str = "Search result(s):\n"
         for item in result:
             result_str += f"{item}\n"

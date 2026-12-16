@@ -15,13 +15,15 @@ X0, X1 = 12, 1200
 PT, PH, PB = 18, 500, 518
 VT, VH, VB, LABEL_Y = 536, 115, 651, 700
 
+def price_decimals(value: float) -> int:
+    a = abs(float(value))
+    return 2 if a >= 1000 else 4 if a >= 1 else 6 if a >= 0.01 else 8
+
 def fmt_price(value: float) -> str:
-    value = float(value)
-    a = abs(value)
-    if a >= 1000: return f"{value:,.2f}"
-    if a >= 1: return f"{value:,.4f}"
-    if a >= 0.01: return f"{value:,.6f}"
-    return f"{value:,.8f}"
+    return f"{float(value):,.{price_decimals(value)}f}"
+
+def fmt_change(value: float, basis: float) -> str:
+    return f"{float(value):+,.{price_decimals(basis)}f}"
 
 def fmt_volume(value: float) -> str:
     value = float(value)
@@ -92,7 +94,6 @@ def kline_values(dataframe: pd.DataFrame, title: str, symbol: str, interval: str
         position_items.append({"entry": entry, "pnl": pnl, "pnl_pct": pct, "side": "LONG" if side == "LONG" else "SHORT", "index": index})
     values = [item["low"] for item in records] + [item["high"] for item in records]
     values += [v for item in records for v in (item["upper"], item["lower"]) if v is not None]
-    values += [item["entry"] for item in position_items]
     low, high = min(values), max(values)
     if high <= low: high = low + max(abs(low) * 0.01, 1e-8)
     pad = (high - low) * 0.06
@@ -153,7 +154,7 @@ def kline_values(dataframe: pd.DataFrame, title: str, symbol: str, interval: str
     parts.append(f'<text x="{X1 + 8}" y="{tag_y + 7:.1f}" fill="{GOLD}" font-size="21">{html.escape(fmt_price(last["close"]))}</text>')
     label_ys = []
     for item in position_items:
-        py = y(item["entry"])
+        py = max(PT + 26, min(PB - 26, y(item["entry"])))
         color = UP if item["pnl"] > 0 else DOWN if item["pnl"] < 0 else GOLD
         parts.append(f'<line x1="{X0}" y1="{py:.1f}" x2="{X1}" y2="{py:.1f}" stroke="{ENTRY}" stroke-width="2.4" stroke-dasharray="9 7" opacity="0.95"/>')
         side = "多" if item["side"] == "LONG" else "空"
@@ -204,7 +205,7 @@ def kline_values(dataframe: pd.DataFrame, title: str, symbol: str, interval: str
     return {
         "TITLE": html.escape(title), "SYMBOL": html.escape(symbol), "SOURCE": html.escape(source),
         "INTERVAL": html.escape(interval), "LAST": fmt_price(last["close"]), "TONE": tone,
-        "CHANGE": f"{change:+,.2f}", "CHANGE_PCT": f"{change_pct:+.2f}%",
+        "CHANGE": fmt_change(change, last["close"]), "CHANGE_PCT": f"{change_pct:+.2f}%",
         "LEGEND_HTML": "".join(legend), "SVG_HTML": "".join(parts), "COPYRIGHT": html.escape(get_copyright_str()),
     }
 

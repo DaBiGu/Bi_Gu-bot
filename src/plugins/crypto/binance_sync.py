@@ -1,5 +1,5 @@
 from __future__ import annotations
-import asyncio, json, os, threading, time
+import aiohttp, asyncio, json, os, threading, time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from nonebot.log import logger
@@ -234,7 +234,7 @@ class BinanceLiveSync:
         if loop is not None and loop.is_running():
             try:
                 if self.stream_done is not None: loop.call_soon_threadsafe(self.stream_done.set)
-                if ws is not None: asyncio.run_coroutine_threadsafe(ws.websocket_streams.close_connection(), loop)
+                if ws is not None: asyncio.run_coroutine_threadsafe(ws.close(), loop)
             except Exception: pass
         if self.thread is not None:
             self.thread.join(timeout=15)
@@ -261,14 +261,17 @@ class BinanceLiveSync:
         backoff = 5
         while not self.stop_event.is_set():
             key = self.listen_key
+            reader: asyncio.Task[Any] | None = None
+            session: aiohttp.ClientSession | None = None
+            ws: aiohttp.ClientWebSocketResponse | None = None
             try:
                 if not key:
                     key = await asyncio.to_thread(bm.create_listen_key)
                     self.listen_key = key
                 logger.info("正在连接 Binance 私有流")
-                ws = bm.stream_client()
+                session = aiohttp.ClientSession()
+                ws = await session.ws_connect(bm.private_stream_url(key), proxy=bm.proxy_url(), heartbeat=20, max_msg_size=16 * 1024 * 1024)
                 self.ws = ws
-                await ws.websocket_streams.create_connection()
                 loop = asyncio.get_running_loop()
                 self.stream_done = asyncio.Event()
                 self.stream_error = ""
@@ -277,10 +280,20 @@ class BinanceLiveSync:
                 def wake(reason: str = "") -> None:
                     if reason: self.stream_error = reason
                     if self.stream_done is not None: loop.call_soon_threadsafe(self.stream_done.set)
-                ws.websocket_streams.on_connection("error", lambda error: wake(f"WebSocket error: {error}"))
-                ws.websocket_streams.on_connection("close", lambda: wake("WebSocket closed"))
-                handle = await ws.websocket_streams.user_data(key)
-                handle.on("message", self.on_stream_message)
+                async def read_events() -> None:
+                    reason = "WebSocket closed"
+                    try:
+                        async for message in ws:
+                            if message.type == aiohttp.WSMsgType.TEXT:
+                                try: event = json.loads(message.data)
+                                except Exception: continue
+                                self.handle_stream_event(event)
+                            elif message.type in (aiohttp.WSMsgType.CLOSED, aiohttp.WSMsgType.CLOSING, aiohttp.WSMsgType.ERROR):
+                                break
+                    except asyncio.CancelledError: raise
+                    except Exception as exc: reason = f"WebSocket error: {exc}"
+                    wake(reason)
+                reader = asyncio.create_task(read_events())
                 self.linked = True
                 self.last_connected_at = time.time()
                 self.last_error = ""
@@ -299,10 +312,16 @@ class BinanceLiveSync:
                 if not self.stop_event.is_set(): logger.warning(f"Binance 私有流断开：{self.last_error}")
             finally:
                 self.linked = False
-                ws = self.ws
                 self.ws = None
+                if reader is not None:
+                    reader.cancel()
+                    try: await reader
+                    except Exception: pass
                 if ws is not None:
-                    try: await ws.websocket_streams.close_connection()
+                    try: await ws.close()
+                    except Exception: pass
+                if session is not None:
+                    try: await session.close()
                     except Exception: pass
             if self.stop_event.is_set(): break
             for tick in range(backoff):

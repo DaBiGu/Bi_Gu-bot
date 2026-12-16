@@ -240,6 +240,9 @@ def stream_client() -> Any:
     config = ConfigurationWebSocketStreams(proxy=system_proxy())
     return DerivativesTradingUsdsFutures(config_ws_streams=config)
 
+def private_stream_url(listen_key: str) -> str:
+    return f"wss://fstream.binance.com/private/ws/{listen_key}"
+
 def event_to_dict(message: Any) -> dict[str, Any]:
     if isinstance(message, dict): return message
     raw = getattr(message, "actual_instance", message)

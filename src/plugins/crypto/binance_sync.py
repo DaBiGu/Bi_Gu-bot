@@ -522,34 +522,36 @@ class BinanceLiveSync:
             before_amount = to_float(position.get("amount"))
             before_signed = to_float(position.get("signed_amount"))
             before_entry = to_float(position.get("entry_price"))
-            if not context["entry_price"]: context["entry_price"] = before_entry
-            if not context["entry_time"]: context["entry_time"] = to_int(position.get("opened_at"))
-            if not context["entry_commission"]:
-                context["entry_commission"] = to_float(position.get("entry_commission"))
-                context["entry_asset"] = str(position.get("entry_asset") or context["entry_asset"])
+            closing = position_side in ("LONG", "SHORT") and ((position_side == "LONG" and side == "SELL") or (position_side == "SHORT" and side == "BUY"))
+            if before_amount > 0 or reduce_only or closing:
+                if not context["entry_price"]: context["entry_price"] = before_entry
+                if not context["entry_time"]: context["entry_time"] = to_int(position.get("opened_at"))
+                if not context["entry_commission"]:
+                    context["entry_commission"] = to_float(position.get("entry_commission"))
+                    context["entry_asset"] = str(position.get("entry_asset") or context["entry_asset"])
             if not context["leverage"]: context["leverage"] = to_int(position.get("leverage"))
             if not context["margin_type"]: context["margin_type"] = str(position.get("margin_type") or "")
             close_qty = open_qty = 0.0
             close_direction = open_direction = ""
             if position_side in ("LONG", "SHORT"):
-                delta = last_qty if ((position_side == "LONG" and side == "BUY") or (position_side == "SHORT" and side == "SELL")) else -last_qty
-                if delta >= 0:
+                if (position_side == "LONG" and side == "SELL") or (position_side == "SHORT" and side == "BUY"):
+                    close_qty = last_qty
+                    close_direction = position_side
+                else:
                     open_qty = last_qty
                     open_direction = position_side
-                else:
-                    close_qty = min(last_qty, before_amount)
-                    close_direction = position_side
             else:
                 delta = last_qty if side == "BUY" else -last_qty
                 after_signed = before_signed + delta
-                if reduce_only or (before_signed != 0 and (before_signed > 0) != (side == "BUY")):
-                    close_qty = min(last_qty, abs(before_signed)) if before_signed != 0 else 0.0
+                if reduce_only:
+                    close_qty = last_qty
+                    close_direction = ("LONG" if before_signed > 0 else "SHORT") if before_signed else ("LONG" if side == "SELL" else "SHORT")
+                elif before_signed != 0 and (before_signed > 0) != (side == "BUY"):
+                    close_qty = min(last_qty, abs(before_signed))
                     close_direction = "LONG" if before_signed > 0 else "SHORT"
                     open_qty = max(0.0, last_qty - close_qty)
                     if open_qty < 1e-12: open_qty = 0.0
                     open_direction = "LONG" if side == "BUY" else "SHORT"
-                    if open_qty > 1e-12 and before_signed == 0:
-                        close_qty = 0.0; open_qty = last_qty; open_direction = "LONG" if side == "BUY" else "SHORT"
                 else:
                     open_qty = last_qty
                     open_direction = "LONG" if after_signed > 0 else "SHORT"
@@ -578,7 +580,7 @@ class BinanceLiveSync:
                 context["close_direction"] = close_direction
                 self.close_position(position_key, position_side, close_direction, close_qty, context["last_update"])
                 remaining = self.position_remaining(symbol, position_side)
-                if final_status or (status == "PARTIALLY_FILLED" and remaining <= 0):
+                if final_status or (status == "PARTIALLY_FILLED" and before_amount > 0 and remaining <= 0):
                     if not context["close_notified"]:
                         if final_status: self.apply_close(context, symbol, order.get("i"))
                         cards.append(("close", self.close_card_data(context, remaining, status), self.close_message(context, order, remaining, final_status=status)))
@@ -644,13 +646,19 @@ class BinanceLiveSync:
                     "maint_margin": to_float(prev.get("maint_margin")),
                 }
                 if abs(amount) < 1e-12:
-                    keep.update({"opened_at": 0, "entry_commission": 0.0, "entry_order_id": None, "entry_asset": "USDT", "open_info_checked": False})
+                    keep.update({
+                        "opened_at": to_int(prev.get("opened_at")),
+                        "entry_commission": to_float(prev.get("entry_commission")),
+                        "entry_order_id": prev.get("entry_order_id"),
+                        "entry_asset": str(prev.get("entry_asset") or "USDT"),
+                        "open_info_checked": bool(prev.get("open_info_checked")),
+                    })
                     self.positions[key] = {
                         "symbol": symbol,
                         "amount": 0.0,
                         "signed_amount": 0.0,
-                        "side": side,
-                        "entry_price": 0.0,
+                        "side": str(prev.get("side") or side),
+                        "entry_price": to_float(prev.get("entry_price")),
                         "mark_price": to_float((current or {}).get("mark_price")),
                         "unrealized": 0.0,
                         "leverage": to_int((current or {}).get("leverage")),
